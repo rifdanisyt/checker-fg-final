@@ -1,0 +1,38 @@
+# Checker Entry FG (versi 1.1)
+
+Aplikasi HP pengganti buku besar checker entry gudang FG (Creamer dan Kopi). Bisa dipakai tanpa sinyal; data tersinkron antar HP lewat Supabase (gratis).
+
+## 1. Menjalankan di komputer (Windows 11)
+1. Pasang Node.js LTS dari nodejs.org (program pendukung).
+2. Ekstrak ZIP, buka folder `checker-fg`, klik bilah alamat, ketik `cmd`, Enter.
+3. `npm install` (tunggu selesai), lalu `npm test`, lalu `npm run dev`. Buka alamat yang muncul di Chrome.
+4. Uji di HP: satu Wi-Fi, buka alamat "Network" di Chrome HP. Di Pengaturan ada **Isi data contoh**.
+Tanpa langkah Supabase di bawah, aplikasi jalan dalam **mode lokal** (satu HP, tanpa kode akses).
+
+## 2. Menyiapkan Supabase (sekali saja)
+1. Daftar di supabase.com, **New project** (catat password database).
+2. Menu **SQL Editor** > New query > tempel seluruh isi `supabase.sql` > **Run**.
+3. Menu **Authentication > Users > Add user > Create new user**, centang **Auto Confirm User**:
+   - email `checker@checkerfg.app`, password = **PIN checker bersama** (min. 6 karakter)
+   - email `admin@checkerfg.app`, password = **kode admin** (min. 6 karakter, beda dari PIN)
+4. **Authentication > Sign In / Providers**: matikan **Allow new users to sign up** (supaya orang lain tidak bisa mendaftar sendiri).
+5. **Project Settings > API**: salin **Project URL** dan **anon public key**, tempel ke `src/config.ts` (URL_SUPABASE dan KUNCI_PUBLIK).
+   *Kunci ini memang terlihat di kode dan itu normal: ibarat alamat gedung. Yang menjaga data adalah aturan di database; tanpa kode akses data tidak bisa dibaca atau ditulis.*
+6. Ganti kode kapan saja: Authentication > Users > pilih akun > **Send password recovery** / edit password.
+7. Paket gratis Supabase **menjeda proyek yang seminggu tidak dipakai**. Kalau terjeda, buka supabase.com > proyek > **Restore project**. Unduh **cadangan** di Pengaturan secara berkala.
+
+## 3. Taruh di GitHub (GitHub Desktop)
+1. File > Add local repository > folder `checker-fg` (jika diminta, buat repository baru; cabang `main`). Commit, lalu **Publish repository**.
+2. github.com > repository > Settings > Pages > Source: **GitHub Actions**. Tunggu 2-3 menit (tab Actions).
+3. Alamat aplikasi: `https://NAMAANDA.github.io/NAMA-REPO/`.
+4. Di HP: buka alamat itu di Chrome > menu titik tiga > **Tambahkan ke layar utama**.
+5. Pembaruan: ubah file, Commit + Push di GitHub Desktop. Aplikasi menampilkan **"Versi baru tersedia"**, ketuk **Muat ulang**.
+
+## 4. Cara kerja singkat
+- **Rekap:** tombol **Lanjut ke Closing** ada di Rekap. **Ubah** bisa mengganti semua isian (tanggal produksi, line, mix, nomor, kode shift, produk, kemasan, berat, status, keterangan).
+- **Pengaturan > Pilihan isian:** tambah, ganti nama, atau hapus produk, kemasan, berat, dan line untuk Creamer dan Kopi. Ikut tersinkron ke HP lain. Pallet lama tidak ikut berubah kalau nama diganti.
+- **Kode akses:** checker memasukkan PIN sekali per HP. Nama checker dipilih di Shift saya.
+- **Sinkron:** data masuk antrean di HP, dikirim saat ada sinyal, ditarik saat aplikasi dibuka, tiap 30 detik, dan saat online lagi. Status ada di Home.
+- **Nomor dobel dari dua HP** ditandai **BENTROK** di Rekap; selesaikan dengan Ubah atau Hapus.
+- **Penguncian:** pallet milik sesi yang sudah ditutup hanya bisa diubah akun admin; aturan ini dipaksa database (`supabase.sql`). Dalam mode lokal penguncian hanya di aplikasi.
+- **Admin:** Pengaturan > Mode Admin > kode admin. Pilih sesi: Ubah pallet (alasan wajib, ditandai "Koreksi admin" di Rekap dan Excel) atau Buka kembali shift (alasan wajib). Semua tercatat di Catatan perubahan.
