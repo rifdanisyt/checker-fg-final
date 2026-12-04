@@ -1,5 +1,5 @@
 import {useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet} from './db';import {Jenis,hariKerja} from './lib/codes';import {unduhExcel} from './excel';import {Jn} from './Closing';import {useOpsi} from './opsi';
+import {db,Pallet} from './db';import {Jenis,hariKerja} from './lib/codes';import {unduhExcel} from './excel';import {Jn} from './Closing';import {useOpsi} from './opsi';import {kirimUlangSemua,sinkron} from './sync';
 
 export function Riwayat(){
   const [j,setJ]=useState<Jenis>('Creamer');
@@ -29,8 +29,8 @@ export function Pengaturan(){
       sesiId:`${hariKerja(new Date(),s.shift)}-${s.shift}${s.grup}-${s.nama}`,waktuInput:now,waktuUbah:now,deviceId:'contoh'})))};
   return <><div className="k"><b>Cadangan data</b><p style={{fontSize:13}}>Terakhir: {cad}. Unduh sebelum ganti HP atau hapus data Chrome.</p>
     <button className="p" onClick={cadangan}>Unduh cadangan semua data</button></div>
-   <KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
-   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.1.0 · Plant TGR2</div></>;
+   <KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Sinkronisasi</b><p style={{fontSize:13}}>Kalau data di HP ini belum muncul di perangkat lain, kirim ulang semua data.</p><button className="p" onClick={async()=>{await kirimUlangSemua();alert(await sinkron())}}>Kirim ulang semua data ke server</button></div><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
+   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.1.1 · Plant TGR2</div></>;
 }
 
 function Daftar({judul,items,simpan,angka}:{judul:string;items:(string|number)[];simpan:(x:any[])=>void;angka?:boolean}){

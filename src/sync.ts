@@ -31,25 +31,38 @@ export async function adminTulis(tbl:string,id:string,data:any){
   remote.add(tbl+':'+id);if(data._del)await t.delete(id);else await t.put(data);remote.clear();
 }
 let jalan=false;
-export async function sinkron(){
-  if(!sb||jalan||!navigator.onLine)return;
-  if(!(await sb.auth.getSession()).data.session)return;
-  jalan=true;
+/** Kirim antrean lalu tarik data baru. Mengembalikan pesan hasil yang bisa ditampilkan. */
+export async function sinkron():Promise<string>{
+  if(!sb)return 'Server belum diatur.';
+  if(!navigator.onLine)return 'Tidak ada sinyal.';
+  if(jalan)return 'Sinkronisasi sedang berjalan, coba lagi sebentar.';
+  if(!(await sb.auth.getSession()).data.session)return 'Belum masuk. Tutup aplikasi, buka lagi, lalu masukkan PIN.';
+  jalan=true;let kirim=0,terima=0,tolak=0;
   try{
     for(const o of await db.outbox.orderBy('k').toArray()){ // kirim antrean
       const [t,tn]=T[o.tbl];const row=o.op==='up'?await t.get(o.id):null;
       const {error}=await sb.from(tn).upsert({id:o.id,data:row||{_del:true},updated_at:0});
-      if(error&&error.code!=='42501')throw error; // 42501 = ditolak aturan (mis. sesi terkunci): dibuang dari antrean
+      if(error){
+        // hanya penolakan aturan keamanan (mis. sesi terkunci) yang dibuang; "permission denied for table" tetap dianggap gagal
+        if(error.code==='42501'&&/row-level security/i.test(error.message))tolak++;else throw error;
+      }else kirim++;
       await db.outbox.delete(o.k);
     }
     for(const k in T){ // tarik perubahan baru
       const [t,tn]=T[k];let max=+(localStorage.getItem('pull-'+k)||0);
       const {data,error}=await sb.from(tn).select('id,data,updated_at').gt('updated_at',max).order('updated_at').limit(1000);
       if(error)throw error;
-      for(const r of data||[]){remote.add(k+':'+r.id);if(r.data._del)await t.delete(r.id);else await t.put(r.data);max=Math.max(max,r.updated_at)}
+      for(const r of data||[]){remote.add(k+':'+r.id);if(r.data._del)await t.delete(r.id);else await t.put(r.data);max=Math.max(max,r.updated_at);terima++}
       remote.clear();localStorage.setItem('pull-'+k,String(max));
     }
     localStorage.setItem('lastSync',String(Date.now()));localStorage.removeItem('syncErr');
-  }catch(e:any){localStorage.setItem('syncErr',e.message||'gagal')}finally{jalan=false}
+    return `Selesai. Terkirim ${kirim}, diterima ${terima}${tolak?`, ditolak aturan ${tolak}`:''}.`;
+  }catch(e:any){const m=(e.code?e.code+': ':'')+(e.message||'gagal');localStorage.setItem('syncErr',m);return 'Gagal: '+m}
+  finally{jalan=false}
+}
+/** Masukkan semua data di HP ini ke antrean kirim (untuk data yang dulu belum sempat terkirim). */
+export async function kirimUlangSemua(){
+  for(const k in T){const ids=await T[k][0].toCollection().primaryKeys();
+    await db.outbox.bulkPut(ids.map((id:string)=>({k:k+':'+id,tbl:k,id,op:'up',ts:Date.now()})))}
 }
 export function mulaiSinkron(){pasangHook();sinkron();setInterval(sinkron,30000);addEventListener('online',sinkron)}

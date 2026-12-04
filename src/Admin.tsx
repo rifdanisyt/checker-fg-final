@@ -18,14 +18,14 @@ export function Login({onOk}:{onOk:()=>void}){
 }
 
 export function Status(){
-  const [,tik]=useState(0);useEffect(()=>{const i=setInterval(()=>tik(x=>x+1),5000);return()=>clearInterval(i)},[]);
+  const [,tik]=useState(0);const [msg,setMsg]=useState('');useEffect(()=>{const i=setInterval(()=>tik(x=>x+1),5000);return()=>clearInterval(i)},[]);
   const n=useLiveQuery(()=>db.outbox.count(),[],0);
   const b=useLiveQuery(async()=>{const m=new Map<string,number>();(await db.pallets.toArray()).forEach(p=>{const k=p.jenis+p.tanggal+p.no;m.set(k,(m.get(k)||0)+1)});
     return [...m.values()].filter(v=>v>1).length},[],0);
   const t=+(localStorage.getItem('lastSync')||0),er=localStorage.getItem('syncErr');
   return <p style={{fontSize:13}}>{server?`Sinkronisasi: ${navigator.onLine?'online':'offline'} · ${n} belum terkirim · terakhir ${t?new Date(t).toLocaleTimeString('id'):'belum pernah'}`:'Mode lokal (server belum diatur)'}
    {er&&<><br/>Gagal sinkron: {er}</>}{b>0&&<b style={{color:'#b00'}}><br/>{b} nomor pallet bentrok (dobel dari dua HP). Selesaikan di Rekap.</b>}
-   {server&&<button className="s" style={{marginLeft:8}} onClick={()=>sinkron()}>Sinkron sekarang</button>}</p>;
+   {server&&<><br/><button className="s" onClick={async()=>{setMsg('Menyinkronkan...');setMsg(await sinkron());tik(x=>x+1)}}>Sinkron sekarang</button> <b>{msg}</b></>}</p>;
 }
 
 /** Form ubah pallet (semua isian). admin=true: wajib alasan, ditandai "Koreksi admin", ditulis lewat akun admin. */
