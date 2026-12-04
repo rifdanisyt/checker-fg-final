@@ -86,7 +86,7 @@ function Rekap(){
   const l=[...ps].filter(p=>!q||String(p.no).padStart(3,'0').includes(q)).sort((a,b)=>b.no-a.no);
   const loncat=useLiveQuery(async()=>{let n=0; // nomor loncat dihitung per tanggal produksi dari SEMUA pallet, bukan hanya sesi ini
     for(const d of [...new Set(ps.map(p=>p.tanggal))])n+=nomorLoncat((await db.pallets.where({jenis:j,tanggal:d}).toArray()).map(p=>p.no)).length;return n},[ps.map(p=>p.id).join()],0);
-  const hit=(s:string)=ps.filter(p=>p.status===s).length;
+  const hit=(s:string)=>ps.filter(p=>p.status===s).length;
   return <>
    <div className="g" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
    <div className="k"><label>Hari kerja</label><input type="date" value={t} onChange={e=>setT(e.target.value)}/>
