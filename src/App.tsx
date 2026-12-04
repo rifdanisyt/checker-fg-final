@@ -13,16 +13,16 @@ const Sel=({v,o,on}:{v:string|number;o:(string|number)[];on:(x:string)=>void})=>
 function Home(){
   const [s,setS]=useState(ls('saya',{shift:'1',grup:'A',nama:''}));
   useEffect(()=>simpan('saya',s),[s]);
-  const t=hariIni();
+  const t=hariKerja(new Date(),s.shift);
   const c=useLiveQuery(()=>db.pallets.where('tanggal').equals(t).count().catch(()=>0),[t],0);
-  const dc=useLiveQuery(()=>db.dicari.where('status').equals('Dicari').count(),[],0);const n=(j:Jenis)=>useLiveQuery(()=>db.pallets.where({jenis:j,tanggal:t}).count(),[t],0);
+  const dc=useLiveQuery(()=>db.dicari.where('status').equals('Dicari').count(),[],0);const n=(j:Jenis)=>useLiveQuery(()=>db.pallets.where('jenis').equals(j).filter(p=>(p.sesiId?p.sesiId.slice(0,10):p.tanggal)===t).count(),[t],0);
   return <>
    <div className="k"><b>Shift saya</b>
     <div className="g"><div><label>Shift</label><Sel v={s.shift} o={['1','2','3']} on={x=>setS({...s,shift:x})}/></div>
     <div><label>Grup</label><Sel v={s.grup} o={['A','B','C','D']} on={x=>setS({...s,grup:x})}/></div></div>
     <label>Nama checker</label><input value={s.nama} onChange={e=>setS({...s,nama:e.target.value})}/></div>
-   <a className="b p" href="#/Creamer">Isi Data Creamer ({n('Creamer')} pallet hari ini)</a>
-   <a className="b p" href="#/Kopi">Isi Data Kopi ({n('Kopi')} pallet hari ini)</a>
+   <a className="b p" href="#/Creamer">Isi Data Creamer ({n('Creamer')} pallet hari kerja ini)</a>
+   <a className="b p" href="#/Kopi">Isi Data Kopi ({n('Kopi')} pallet hari kerja ini)</a>
    <a className="b" href="#/rekap">Rekap hari ini</a>
    <a className="b" href="#/closing">Closing Shift</a>
    <a className="b" href="#/dicari">Pallet Dicari ({dc})</a>
@@ -80,16 +80,20 @@ function Input({jenis}:{jenis:Jenis}){
 }
 
 function Rekap(){
-  const [j,setJ]=useState<Jenis>('Creamer');const [q,setQ]=useState('');const t=hariIni();
+  const [j,setJ]=useState<Jenis>('Creamer');const [q,setQ]=useState('');const [t,setT]=useState(hariKerja(new Date(),ls('saya',{shift:'1'}).shift));
   const [edit,setEdit]=useState<Pallet|null>(null);const kunci=useLiveQuery(async()=>new Set((await db.sesi.toArray()).map(x=>x.id)),[],new Set<string>());
-  const ps=useLiveQuery(()=>db.pallets.where({jenis:j,tanggal:t}).toArray(),[j,t],[] as Pallet[]);
+  const ps=useLiveQuery(()=>db.pallets.where('jenis').equals(j).filter(p=>(p.sesiId?p.sesiId.slice(0,10):p.tanggal)===t).toArray(),[j,t],[] as Pallet[]);
   const l=[...ps].filter(p=>!q||String(p.no).padStart(3,'0').includes(q)).sort((a,b)=>b.no-a.no);
-  const hit=(s:string)=>ps.filter(p=>p.status===s).length;
+  const loncat=useLiveQuery(async()=>{let n=0; // nomor loncat dihitung per tanggal produksi dari SEMUA pallet, bukan hanya sesi ini
+    for(const d of [...new Set(ps.map(p=>p.tanggal))])n+=nomorLoncat((await db.pallets.where({jenis:j,tanggal:d}).toArray()).map(p=>p.no)).length;return n},[ps.map(p=>p.id).join()],0);
+  const hit=(s:string)=ps.filter(p=>p.status===s).length;
   return <>
    <div className="g" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
-   <div className="k">{ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'} · Release {hit('Release')} · Hold {hit('Hold')} · Reject {hit('Reject')} · loncat {nomorLoncat(ps.map(p=>p.no)).length}</div>
+   <div className="k"><label>Hari kerja</label><input type="date" value={t} onChange={e=>setT(e.target.value)}/>
+    <div style={{fontSize:12,marginTop:6}}>Shift 3 yang lewat tengah malam ikut hari kerja saat shift dimulai. Ubah tanggal untuk melihat hari sebelumnya.</div></div>
+   <div className="k">{ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'} · Release {hit('Release')} · Hold {hit('Hold')} · Reject {hit('Reject')} · loncat {loncat}</div>
    <a className="b p" href="#/closing">Lanjut ke Closing</a>{edit&&<Ubah p={edit} admin={false} onDone={()=>setEdit(null)}/>}<input placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
-   {l.map(p=><div className="k" key={p.id}><b>{String(p.no).padStart(3,'0')}</b> · {p.produk} · {p.kemasan} {p.berat} kg · {p.status}{ps.filter(x=>x.no===p.no).length>1&&<b style={{color:'#b00'}}> · BENTROK</b>}{p.koreksi&&<i> · Koreksi admin</i>}
+   {l.map(p=><div className="k" key={p.id}><b>{String(p.no).padStart(3,'0')}</b> · {p.tanggal.slice(8)}/{p.tanggal.slice(5,7)} · {p.produk} · {p.kemasan} {p.berat} kg · {p.status}{ps.filter(x=>x.no===p.no&&x.tanggal===p.tanggal).length>1&&<b style={{color:'#b00'}}> · BENTROK</b>}{p.koreksi&&<i> · Koreksi admin</i>}
      {!kunci.has(p.sesiId+'-'+p.jenis)&&<div style={{marginTop:8}}>
       {p.status!=='Release'&&<button className="s" onClick={()=>keRelease(p)}>Ubah ke Release</button>}
       <button className="s" onClick={()=>setEdit(p)}>Ubah</button><button className="s" onClick={()=>confirm('Hapus pallet '+String(p.no).padStart(3,'0')+'?')&&hapus(p)}>Hapus</button></div>}</div>)}</>;
