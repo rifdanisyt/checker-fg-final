@@ -11,14 +11,16 @@ export async function unduhExcel(jenis:Jenis,hari:string,sid?:string){
   // Lembar 1: Data Pallet (diurutkan tanggal produksi lalu nomor)
   const w1=wb.addWorksheet('Data Pallet',{views:[{state:'frozen',ySplit:3}]});
   w1.addRow([`Laporan Harian FG - ${jenis}`]);w1.addRow([`Hari kerja ${hari} · ${sid?'Shift '+sid.slice(11):'gabungan semua shift'}`]);
-  w1.addRow(['No','Kodefikasi','Tgl Produksi','Line','Mix','No. Pallet','Kode Shift','Nama Produk','Kemasan','Berat (kg)','Status','Keterangan','Shift Checker','Checker','Waktu Input','Koreksi Admin']);
+  w1.addRow(['No','Kodefikasi','Tgl Produksi','Line','Mix','No. Pallet','Kode Shift','Nama Produk','Kemasan','Berat (kg)','Status','Keterangan','Shift Checker','Checker','Waktu Input','Koreksi Admin','No. Material']);
   head(w1.getRow(3));
-  ps.forEach((p,i)=>w1.addRow([i+1,susunKode({tanggal:p.tanggal,plant:'TGR2',line:p.line,mix:p.mix,no:p.no,shift:p.shift,grup:p.grup}),p.tanggal,p.line,p.mix,p.no,
-    `${p.shift}${p.grup}`,p.produk,p.kemasan,p.berat,p.status,p.ket,p.shiftSaya,p.checker,new Date(p.waktuInput).toLocaleString('id'),p.koreksi||'']));
-  w1.autoFilter='A3:P3';
-  [5,28,12,6,6,9,9,14,10,9,9,18,10,12,18,14].forEach((w,i)=>w1.getColumn(i+1).width=w);
+  ps.forEach((p,i)=>{const rw=w1.addRow([i+1,susunKode({tanggal:p.tanggal,plant:'TGR2',line:p.line,mix:p.mix,no:p.no,shift:p.shift,grup:p.grup}),p.tanggal,p.line,p.mix,p.no,
+    `${p.shift}${p.grup}`,p.produk,p.kemasan,p.berat,p.status,p.ket,p.shiftSaya,p.checker,new Date(p.waktuInput).toLocaleString('id'),p.koreksi||'',p.material||'']);
+    rw.getCell(11).fill={type:'pattern',pattern:'solid',fgColor:{argb:({Release:'FFC6EFCE',Hold:'FFFFE699',Reject:'FFF4B6B6'} as any)[p.status]}}});
+  w1.autoFilter='A3:Q3';
+  [5,28,12,6,6,9,9,14,10,9,9,18,10,12,18,14,14].forEach((w,i)=>w1.getColumn(i+1).width=w);
   const fill=(argb:string)=>({fill:{type:'pattern' as const,pattern:'solid' as const,bgColor:{argb}}});
   w1.addConditionalFormatting({ref:'K4:K2000',rules:[
+    {type:'cellIs',operator:'equal',formulae:['"Release"'],priority:3,style:fill('FFC6EFCE')},
     {type:'cellIs',operator:'equal',formulae:['"Hold"'],priority:1,style:fill('FFFFE699')},
     {type:'cellIs',operator:'equal',formulae:['"Reject"'],priority:2,style:fill('FFF4B6B6')}]});
   // Lembar 2: Ringkasan (rumus + hasil hitung)

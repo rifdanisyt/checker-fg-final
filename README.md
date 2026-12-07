@@ -13,7 +13,7 @@ Tanpa langkah Supabase di bawah, aplikasi jalan dalam **mode lokal** (satu HP, t
 1. Daftar di supabase.com, **New project** (catat password database).
 2. Menu **SQL Editor** > New query > tempel seluruh isi `supabase.sql` > **Run**.
 3. Menu **Authentication > Users > Add user > Create new user**, centang **Auto Confirm User**:
-   - email `checker@checkerfg.app`, password = **PIN checker bersama** (min. 6 karakter)
+   - empat akun checker: `checker1@checkerfg.app` sampai `checker4@checkerfg.app`, masing-masing dengan kode akses sendiri (min. 6 karakter). Nama yang tampil di layar masuk bisa diganti di `src/akun.ts`
    - email `admin@checkerfg.app`, password = **kode admin** (min. 6 karakter, beda dari PIN)
 4. **Authentication > Sign In / Providers**: matikan **Allow new users to sign up** (supaya orang lain tidak bisa mendaftar sendiri).
 5. **Project Settings > API**: salin **Project URL** dan **anon public key**, tempel ke `src/config.ts` (URL_SUPABASE dan KUNCI_PUBLIK).

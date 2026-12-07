@@ -1,5 +1,5 @@
 import {useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet} from './db';import {Jenis,hariKerja} from './lib/codes';import {unduhExcel} from './excel';import {Jn} from './Closing';import {useOpsi} from './opsi';import {kirimUlangSemua,sinkron} from './sync';
+import {db,Pallet} from './db';import {Jenis,hariKerja} from './lib/codes';import {unduhExcel} from './excel';import {Jn} from './Closing';import {useOpsi,Opsi} from './opsi';import {kirimUlangSemua,sinkron,sb,server} from './sync';
 
 export function Riwayat(){
   const [j,setJ]=useState<Jenis>('Creamer');
@@ -29,8 +29,8 @@ export function Pengaturan(){
       sesiId:`${hariKerja(new Date(),s.shift)}-${s.shift}${s.grup}-${s.nama}`,waktuInput:now,waktuUbah:now,deviceId:'contoh'})))};
   return <><div className="k"><b>Cadangan data</b><p style={{fontSize:13}}>Terakhir: {cad}. Unduh sebelum ganti HP atau hapus data Chrome.</p>
     <button className="p" onClick={cadangan}>Unduh cadangan semua data</button></div>
-   <KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Sinkronisasi</b><p style={{fontSize:13}}>Kalau data di HP ini belum muncul di perangkat lain, kirim ulang semua data.</p><button className="p" onClick={async()=>{await kirimUlangSemua();alert(await sinkron())}}>Kirim ulang semua data ke server</button></div><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
-   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.1.2 · Plant TGR2</div></>;
+   <KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Sinkronisasi</b><p style={{fontSize:13}}>Kalau data di HP ini belum muncul di perangkat lain, kirim ulang semua data.</p><button className="p" onClick={async()=>{await kirimUlangSemua();alert(await sinkron())}}>Kirim ulang semua data ke server</button>{server&&<button style={{marginTop:8}} onClick={async()=>{if(confirm('Keluar dari akun ini? Data di HP tidak dihapus.')){await sb!.auth.signOut();location.reload()}}}>Keluar / ganti akun</button>}</div><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
+   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.2.0 · Plant TGR2</div></>;
 }
 
 function Daftar({judul,items,simpan,angka}:{judul:string;items:(string|number)[];simpan:(x:any[])=>void;angka?:boolean}){
@@ -49,9 +49,28 @@ function KelolaPilihan(){
   const [j,setJ]=useState<Jenis>('Creamer');const o=useOpsi(j);
   const s=(k:string)=>(x:any[])=>db.opsi.put({...o,id:j,[k]:x});
   return <div className="k"><b>Pilihan isian</b><div style={{marginTop:8}}><Jn j={j} on={setJ}/></div>
-   <Daftar judul="Nama produk" items={o.produk} simpan={s('produk')}/>
+   <DaftarProduk o={o} simpan={(produk,material)=>db.opsi.put({...o,id:j,produk,material})}/>
    <Daftar judul="Kemasan" items={o.kemasan} simpan={s('kemasan')}/>
    <Daftar judul="Berat (kg)" items={o.berat} simpan={s('berat')} angka/>
    <Daftar judul="Line" items={o.line} simpan={s('line')}/>
    <p style={{fontSize:12}}>Ganti nama diproses saat Anda selesai mengetik dan pindah kolom. Pallet yang sudah tersimpan tidak ikut berubah.</p></div>;
+}
+
+/** Daftar produk beserta No. Material. Mengganti nama membawa No. Material-nya. */
+function DaftarProduk({o,simpan}:{o:Opsi;simpan:(p:string[],m:Record<string,string>)=>void}){
+  const [nb,setNb]=useState('');const [mb,setMb]=useState('');const mat=o.material||{};
+  const ubah=(i:number,nama:string,m:string)=>{nama=nama.trim();m=m.trim();
+    const p=[...o.produk],mm={...mat};delete mm[o.produk[i]];
+    if(!nama)p.splice(i,1);
+    else{if(p.some((x,j)=>j!==i&&x===nama))return;p[i]=nama;if(m)mm[nama]=m}
+    simpan(p,mm)};
+  const tambah=()=>{const n=nb.trim();if(!n||o.produk.includes(n))return;const mm={...mat};if(mb.trim())mm[n]=mb.trim();
+    simpan([...o.produk,n],mm);setNb('');setMb('')};
+  return <div style={{marginTop:12}}><label><b>Nama produk dan No. Material</b></label>
+   {o.produk.map((a,i)=><div key={i+'|'+a+'|'+(mat[a]||'')} style={{display:'flex',gap:6,marginBottom:6}}>
+     <input style={{flex:2}} defaultValue={a} onBlur={e=>e.target.value.trim()!==a&&ubah(i,e.target.value,mat[a]||'')}/>
+     <input style={{flex:1}} placeholder="No. Material" defaultValue={mat[a]||''} onBlur={e=>e.target.value.trim()!==(mat[a]||'')&&ubah(i,a,e.target.value)}/>
+     <button className="s" onClick={()=>confirm('Hapus "'+a+'" dari daftar?')&&ubah(i,'','')}>Hapus</button></div>)}
+   <div style={{display:'flex',gap:6}}><input style={{flex:2}} placeholder="Produk baru" value={nb} onChange={e=>setNb(e.target.value)}/>
+     <input style={{flex:1}} placeholder="No. Material" value={mb} onChange={e=>setMb(e.target.value)}/><button className="s" onClick={tambah}>Tambah</button></div></div>;
 }

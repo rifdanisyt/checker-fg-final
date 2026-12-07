@@ -1,5 +1,5 @@
 import {useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet,Cari} from './db';import {Jenis,nomorLoncat,hariKerja,pad} from './lib/codes';import {unduhExcel} from './excel';import {keRelease} from './Admin';
+import {db,Pallet,Cari} from './db';import {Jenis,nomorLoncat,hariKerja,pad} from './lib/codes';import {unduhExcel} from './excel';import {keRelease,Badge} from './Admin';
 function ls<T>(k:string,d:T):T{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
 export const Jn=({j,on}:{j:Jenis;on:(x:Jenis)=>void})=><div className="g" style={{marginBottom:12}}>
  {(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>on(x)}>{x}</button>)}</div>;
@@ -27,7 +27,7 @@ export function Closing(){
    <div className="k">Sesi {saya.shift}{saya.grup} {saya.nama} · {ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'}</div>
    {ditutup?<div className="k">Sesi ini sudah ditutup ({new Date(ditutup.ditutup).toLocaleTimeString('id')}), operator: {ditutup.operator}. Entri terkunci.<button className="s" style={{marginLeft:8}} onClick={()=>unduhExcel(j,sid.slice(0,10),sid)}>Unduh Excel</button></div>:<>
    {jml.length>0&&<div className="w">{jml.length} nomor loncat: {jml.map(n=>pad(n,3)).join(', ')} belum terverifikasi</div>}
-   {bad.length>0&&<div className="k"><b>Hold / Reject</b>{bad.map(p=><div key={p.id} style={{marginTop:8}}>{pad(p.no,3)} · {p.produk} · {p.status}
+   {bad.length>0&&<div className="k"><b>Hold / Reject</b>{bad.map(p=><div key={p.id} style={{marginTop:8}}>{pad(p.no,3)} · {p.produk} · <Badge s={p.status}/>
      <button className="s" style={{marginLeft:8}} onClick={()=>keRelease(p)}>Ubah ke Release</button></div>)}</div>}
    {tgl.map(t=><div className="k" key={t}><label>Nomor pallet terakhir dari produksi ({t})</label>
      <input inputMode="numeric" placeholder={String(Math.max(0,...(semua[t]||[])))} value={ref[t]||''} onChange={e=>setRef({...ref,[t]:e.target.value.replace(/\D/g,'')})}/></div>)}

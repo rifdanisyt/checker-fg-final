@@ -1,5 +1,5 @@
 import {createClient,SupabaseClient} from '@supabase/supabase-js';
-import {db} from './db';import {URL_SUPABASE,KUNCI_PUBLIK,EMAIL_CHECKER,EMAIL_ADMIN} from './config';
+import {db} from './db';import {URL_SUPABASE,KUNCI_PUBLIK,EMAIL_ADMIN} from './config';
 export const server=!!(URL_SUPABASE&&KUNCI_PUBLIK);
 export const sb:SupabaseClient|null=server?createClient(URL_SUPABASE,KUNCI_PUBLIK):null;
 let adminSb:SupabaseClient|null=null;
@@ -19,7 +19,7 @@ export async function masuk(c:SupabaseClient,email:string,kode:string){
   if(n>=5)localStorage.setItem('lock',String(Date.now()+60000));
   return 'Kode salah atau tidak ada sinyal.';
 }
-export const masukChecker=(kode:string)=>masuk(sb!,EMAIL_CHECKER,kode);
+export const masukChecker=(email:string,kode:string)=>masuk(sb!,email,kode);
 export async function masukAdmin(kode:string){
   const c=createClient(URL_SUPABASE,KUNCI_PUBLIK,{auth:{persistSession:false,autoRefreshToken:true}});
   const e=await masuk(c,EMAIL_ADMIN,kode);if(!e)adminSb=c;return e;

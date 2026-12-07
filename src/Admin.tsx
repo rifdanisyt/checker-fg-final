@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,adaAdmin,adminTulis,sinkron} from './sync';import {useOpsi,uni} from './opsi';
+import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,adaAdmin,adminTulis,sinkron} from './sync';import {useOpsi,uni} from './opsi';import {AKUN} from './akun';
 
 export async function catat(pid:string,who:string,alasan:string,lama:any,baru:any,admin=false){
   const c:Chlog={id:crypto.randomUUID(),pid,who,waktu:Date.now(),alasan,lama,baru};
@@ -9,12 +9,22 @@ const saya=()=>{try{return JSON.parse(localStorage.getItem('saya')||'{}').nama||
 export const keRelease=async(p:Pallet)=>{await db.pallets.update(p.id,{status:'Release',waktuUbah:Date.now()});await catat(p.id,saya(),'',{status:p.status},{status:'Release'})};
 export const hapus=async(p:Pallet)=>{await db.pallets.delete(p.id);await catat(p.id,saya(),'Hapus',{no:p.no,produk:p.produk,berat:p.berat},{})};
 
+export const Badge=({s}:{s:string})=><span className={'st st-'+s}>{s}</span>;
+export function Status3({v,on}:{v:string;on:(x:string)=>void}){
+  return <div className="g3">{['Release','Hold','Reject'].map(x=><button key={x} type="button" className={'sb sb-'+x+(v===x?' on':'')} onClick={()=>on(x)}>{x}</button>)}</div>;
+}
+/** Masuk per akun checker (nama dipilih, kode akses diketik). */
 export function Login({onOk}:{onOk:()=>void}){
+  const [a,setA]=useState(localStorage.getItem('akun')||AKUN[0].email);
   const [k,setK]=useState('');const [e,setE]=useState('');
-  return <main><div className="k"><b>Masukkan kode akses</b>
-   <input type="password" value={k} onChange={x=>setK(x.target.value)} style={{margin:'10px 0'}}/>
-   {e&&<div className="w">{e}</div>}
-   <button className="p" onClick={async()=>{const m=await masukChecker(k);m?setE(m):onOk()}}>Masuk</button></div></main>;
+  const masuk=async()=>{const m=await masukChecker(a,k);if(m)return setE(m);
+    localStorage.setItem('akun',a);
+    let s:any={shift:'1',grup:'A',nama:''};try{s={...s,...JSON.parse(localStorage.getItem('saya')||'{}')}}catch{}
+    localStorage.setItem('saya',JSON.stringify({...s,nama:AKUN.find(x=>x.email===a)?.nama||s.nama}));onOk()};
+  return <main><div className="k"><b>Masuk</b><label>Akun checker</label>
+   <select value={a} onChange={x=>setA(x.target.value)}>{AKUN.map(x=><option key={x.email} value={x.email}>{x.nama}</option>)}</select>
+   <label>Kode akses</label><input type="password" value={k} onChange={x=>setK(x.target.value)} style={{marginBottom:10}}/>
+   {e&&<div className="w">{e}</div>}<button className="p" onClick={masuk}>Masuk</button></div></main>;
 }
 
 export function Status(){
@@ -32,20 +42,20 @@ export function Status(){
 export function Ubah({p,admin,onDone}:{p:Pallet;admin:boolean;onDone:()=>void}){
   const o=useOpsi(p.jenis);
   const [f,setF]=useState({tanggal:p.tanggal,line:p.line,mix:p.mix,no:String(p.no).padStart(3,'0'),shift:String(p.shift),grup:p.grup,
-    produk:p.produk,kemasan:p.kemasan,berat:String(p.berat),status:p.status as string,ket:p.ket,alasan:''});
+    produk:p.produk,material:p.material||'',kemasan:p.kemasan,berat:String(p.berat),status:p.status as string,ket:p.ket,alasan:''});
   const [err,setErr]=useState('');
   const s=(k:string)=>(e:any)=>setF({...f,[k]:k==='mix'?e.target.value.toUpperCase():e.target.value});
   const Pl=(k:'line'|'produk'|'kemasan',judul:string)=><><label>{judul}</label>
-    <select value={f[k]} onChange={s(k)}>{uni(o[k],f[k]).map(x=><option key={x}>{x}</option>)}</select></>;
+    <select value={f[k]} onChange={k==='produk'?(e:any)=>setF({...f,produk:e.target.value,material:o.material?.[e.target.value]??f.material}):s(k)}>{uni(o[k],f[k]).map(x=><option key={x}>{x}</option>)}</select></>;
   const simpan=async()=>{
     const no=parseInt(f.no)||0,berat=parseFloat(f.berat);
     if(no<1||!(berat>0)||!f.tanggal||!f.mix.trim())return setErr('Tanggal, mix, nomor, dan berat harus diisi dengan benar.');
     if(admin&&!f.alasan.trim())return setErr('Alasan wajib diisi.');
     if(await db.pallets.where({jenis:p.jenis,tanggal:f.tanggal}).filter(x=>x.no===no&&x.id!==p.id).count())return setErr('Nomor itu sudah dipakai pallet lain pada tanggal produksi ini.');
-    const baru:Pallet={...p,tanggal:f.tanggal,line:f.line,mix:f.mix.trim(),no,shift:+f.shift,grup:f.grup,produk:f.produk,kemasan:f.kemasan,berat,
+    const baru:Pallet={...p,tanggal:f.tanggal,line:f.line,mix:f.mix.trim(),no,shift:+f.shift,grup:f.grup,produk:f.produk,material:f.material.trim(),kemasan:f.kemasan,berat,
       status:f.status as Pallet['status'],ket:f.ket,waktuUbah:Date.now()};
     const lama:any={},nb:any={};
-    (['tanggal','line','mix','no','shift','grup','produk','kemasan','berat','status','ket'] as const).forEach(k=>{if(p[k]!==baru[k]){lama[k]=p[k];nb[k]=baru[k]}});
+    (['tanggal','line','mix','no','shift','grup','produk','material','kemasan','berat','status','ket'] as const).forEach(k=>{if(p[k]!==baru[k]){lama[k]=p[k];nb[k]=baru[k]}});
     if(!Object.keys(nb).length)return onDone();
     if(admin){baru.koreksi='Ya, '+new Date().toLocaleString('id',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});await adminTulis('pallets',p.id,baru)}
     else await db.pallets.put(baru);
@@ -58,8 +68,8 @@ export function Ubah({p,admin,onDone}:{p:Pallet;admin:boolean;onDone:()=>void}){
    <div><label>Berat (kg)</label><input inputMode="decimal" value={f.berat} onChange={s('berat')}/></div>
    <div><label>Shift (label)</label><select value={f.shift} onChange={s('shift')}>{['1','2','3'].map(x=><option key={x}>{x}</option>)}</select></div>
    <div><label>Grup (label)</label><select value={f.grup} onChange={s('grup')}>{['A','B','C','D'].map(x=><option key={x}>{x}</option>)}</select></div></div>
-   {Pl('produk','Nama produk')}{Pl('kemasan','Kemasan')}
-   <label>Status</label><select value={f.status} onChange={s('status')}>{['Release','Hold','Reject'].map(x=><option key={x}>{x}</option>)}</select>
+   {Pl('produk','Nama produk')}<label>No. Material</label><input value={f.material} onChange={s('material')}/>{Pl('kemasan','Kemasan')}
+   <label>Status</label><Status3 v={f.status} on={v=>setF({...f,status:v})}/>
    <label>Keterangan</label><input value={f.ket} onChange={s('ket')}/>
    {admin&&<><label>Alasan (wajib)</label><input value={f.alasan} onChange={s('alasan')}/></>}
    {err&&<div className="w" style={{marginTop:8}}>{err}</div>}
@@ -80,7 +90,7 @@ export function Admin(){
   return <><div className="k"><b>Mode Admin</b> · pilih sesi yang sudah ditutup</div>
    {sesi.map(s=><button key={s.id} style={{marginBottom:8}} onClick={()=>setPilih(s)}>{s.sid.slice(0,10)} · {s.jenis} · Shift {s.sid.slice(11)} ({s.jumlah})</button>)}
    {pilih&&<div className="k"><b>{pilih.jenis} {pilih.sid}</b><button style={{margin:'8px 0'}} onClick={()=>buka(pilih)}>Buka kembali shift</button>
-    {ps.map(p=><div key={p.id} style={{marginTop:6}}>{String(p.no).padStart(3,'0')} · {p.produk} · {p.status}{p.koreksi?' · Koreksi admin':''}
+    {ps.map(p=><div key={p.id} style={{marginTop:6}}>{String(p.no).padStart(3,'0')} · {p.produk} · <Badge s={p.status}/>{p.koreksi?' · Koreksi admin':''}
       <button className="s" style={{marginLeft:8}} onClick={()=>setEdit(p)}>Ubah</button></div>)}</div>}
    {edit&&<Ubah p={edit} admin onDone={()=>setEdit(null)}/>}
    <div className="k"><b>Catatan perubahan</b>{log.map(c=><div key={c.id} style={{fontSize:12,marginTop:6}}>{new Date(c.waktu).toLocaleString('id')} · {c.who} · {c.alasan||'-'}<br/>{JSON.stringify(c.lama)} → {JSON.stringify(c.baru)}</div>)}</div></>;

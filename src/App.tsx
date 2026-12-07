@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet} from './db';import {Jenis,susunKode,nomorBerikutnya,nomorLoncat,nomorTerdekat,hariKerja,pad} from './lib/codes';import {Closing,Dicari} from './Closing';import {Riwayat,Pengaturan} from './Lain';import {useOpsi,uni} from './opsi';import {Admin,Login,Ubah,Status,keRelease,hapus} from './Admin';import {server,sb,sinkron} from './sync';import {useRegisterSW} from 'virtual:pwa-register/react';
+import {db,Pallet} from './db';import {Jenis,susunKode,nomorBerikutnya,nomorLoncat,nomorTerdekat,hariKerja,pad} from './lib/codes';import {Closing,Dicari} from './Closing';import {Riwayat,Pengaturan} from './Lain';import {useOpsi,uni} from './opsi';import {Admin,Login,Ubah,Status,keRelease,hapus,Badge,Status3} from './Admin';import {server,sb,sinkron} from './sync';import {useRegisterSW} from 'virtual:pwa-register/react';
 const P={Creamer:{line:['01','02'],kemasan:['Big Bag','Zak'],berat:[750,800],produk:['TRC 033','TRC 035','TRC 093','Instan Tea','TRS 07'],mix:'01A'},
 Kopi:{line:['1E1','1E2'],kemasan:['Bag','Karton'],berat:[200,170],produk:['T630FL','T44 BC','Kopi Supremo'],mix:'01'}};
 const PLANT='TGR2';
@@ -51,7 +51,7 @@ function Input({jenis}:{jenis:Jenis}){
     if(nos.includes(no))return setErr(`Nomor ${String(no).padStart(3,'0')} sudah ada pada tanggal produksi ini. Ubah nomornya.`);
     const now=Date.now();
     await db.pallets.add({id:crypto.randomUUID(),jenis,tanggal:f.tanggal,line:f.line,mix:f.mix.toUpperCase(),no,shift:+f.shift,grup:f.grup,
-      produk:f.produk,kemasan:f.kemasan,berat:parseFloat(f.berat),status:f.status as Pallet['status'],ket:f.ket,checker:saya.nama,
+      produk:f.produk,material:cfg.material?.[f.produk]||'',kemasan:f.kemasan,berat:parseFloat(f.berat),status:f.status as Pallet['status'],ket:f.ket,checker:saya.nama,
       shiftSaya:saya.shift+saya.grup,sesiId:`${hariKerja(new Date(),saya.shift)}-${saya.shift}${saya.grup}-${saya.nama}`,waktuInput:now,waktuUbah:now,deviceId:deviceId()});
     const dc=await db.dicari.where({jenis,tanggal:f.tanggal,no}).first();
     if(dc&&dc.status==='Dicari')await db.dicari.update(dc.id,{status:'Ditemukan'});
@@ -69,10 +69,11 @@ function Input({jenis}:{jenis:Jenis}){
     <div><label>No. pallet</label><input inputMode="numeric" value={f.no} onChange={e=>set('no',e.target.value.replace(/\D/g,''))} onBlur={()=>f.no&&set('no',pad(parseInt(f.no)||0,3))}/></div>
     <div><label>Kode shift (label)</label><div className="g"><Sel v={f.shift} o={['1','2','3']} on={v=>set('shift',v)}/><Sel v={f.grup} o={['A','B','C','D']} on={v=>set('grup',v)}/></div></div></div>
     <label>Nama produk</label><Sel v={f.produk} o={uni(cfg.produk,f.produk)} on={v=>set('produk',v)}/>
+    <div style={{fontSize:14,margin:'6px 0'}}>No. Material: <b>{cfg.material?.[f.produk]||'-'}</b></div>
     <div className="g"><div><label>Kemasan</label><Sel v={f.kemasan} o={uni(cfg.kemasan,f.kemasan)} on={v=>set('kemasan',v)}/></div>
     <div><label>Berat (kg)</label><input inputMode="decimal" list={'b'+jenis} value={f.berat} onChange={e=>set('berat',e.target.value)}/>
      <datalist id={'b'+jenis}>{cfg.berat.map(b=><option key={b} value={b}/>)}</datalist></div></div>
-    <label>Status</label><Sel v={f.status} o={['Release','Hold','Reject']} on={v=>set('status',v)}/>
+    <label>Status</label><Status3 v={f.status} on={v=>set('status',v)}/>
     <label>Keterangan (opsional)</label><input value={f.ket} onChange={e=>set('ket',e.target.value)}/>
     {f.ket&&<button className="s" onClick={()=>set('ket','')}>Hapus keterangan</button>}
    </div>
@@ -93,7 +94,7 @@ function Rekap(){
     <div style={{fontSize:12,marginTop:6}}>Shift 3 yang lewat tengah malam ikut hari kerja saat shift dimulai. Ubah tanggal untuk melihat hari sebelumnya.</div></div>
    <div className="k">{ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'} · Release {hit('Release')} · Hold {hit('Hold')} · Reject {hit('Reject')} · loncat {loncat}</div>
    <a className="b p" href="#/closing">Lanjut ke Closing</a>{edit&&<Ubah p={edit} admin={false} onDone={()=>setEdit(null)}/>}<input placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
-   {l.map(p=><div className="k" key={p.id}><b>{String(p.no).padStart(3,'0')}</b> · {p.tanggal.slice(8)}/{p.tanggal.slice(5,7)} · {p.produk} · {p.kemasan} {p.berat} kg · {p.status}{ps.filter(x=>x.no===p.no&&x.tanggal===p.tanggal).length>1&&<b style={{color:'#b00'}}> · BENTROK</b>}{p.koreksi&&<i> · Koreksi admin</i>}
+   {l.map(p=><div className="k" key={p.id}><b>{String(p.no).padStart(3,'0')}</b> · {p.tanggal.slice(8)}/{p.tanggal.slice(5,7)} · {p.produk}{p.material?` (${p.material})`:''} · {p.kemasan} {p.berat} kg · <Badge s={p.status}/>{ps.filter(x=>x.no===p.no&&x.tanggal===p.tanggal).length>1&&<b style={{color:'#b00'}}> · BENTROK</b>}{p.koreksi&&<i> · Koreksi admin</i>}
      {!kunci.has(p.sesiId+'-'+p.jenis)&&<div style={{marginTop:8}}>
       {p.status!=='Release'&&<button className="s" onClick={()=>keRelease(p)}>Ubah ke Release</button>}
       <button className="s" onClick={()=>setEdit(p)}>Ubah</button><button className="s" onClick={()=>confirm('Hapus pallet '+String(p.no).padStart(3,'0')+'?')&&hapus(p)}>Hapus</button></div>}</div>)}</>;
