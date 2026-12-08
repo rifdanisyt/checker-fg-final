@@ -1,4 +1,4 @@
-# Checker Entry FG (versi 1.1)
+# Checker Entry FG (versi 1.3)
 
 Aplikasi HP pengganti buku besar checker entry gudang FG (Creamer dan Kopi). Bisa dipakai tanpa sinyal; data tersinkron antar HP lewat Supabase (gratis).
 
@@ -36,3 +36,8 @@ Tanpa langkah Supabase di bawah, aplikasi jalan dalam **mode lokal** (satu HP, t
 - **Nomor dobel dari dua HP** ditandai **BENTROK** di Rekap; selesaikan dengan Ubah atau Hapus.
 - **Penguncian:** pallet milik sesi yang sudah ditutup hanya bisa diubah akun admin; aturan ini dipaksa database (`supabase.sql`). Dalam mode lokal penguncian hanya di aplikasi.
 - **Admin:** Pengaturan > Mode Admin > kode admin. Pilih sesi: Ubah pallet (alasan wajib, ditandai "Koreksi admin" di Rekap dan Excel) atau Buka kembali shift (alasan wajib). Semua tercatat di Catatan perubahan.
+
+## Masuk sebagai Admin dan unduh Excel hari sebelumnya
+- Layar masuk punya pilihan **Checker** (pilih nama + kode akses) dan **Admin** (kode admin). Admin langsung melihat tombol Mode Admin di Home dan bisa mengubah pallet di sesi yang sudah ditutup (alasan wajib).
+- Di **Rekap**, pilih hari kerja, lalu unduh **Excel 1 hari penuh** (semua shift) atau **Excel per shift per checker** untuk hari yang dipilih.
+- File Excel memakai rumus standar. Hasil perhitungannya sudah diperiksa dengan LibreOffice Calc (tanpa error) dan sama dengan yang tampil di Excel.

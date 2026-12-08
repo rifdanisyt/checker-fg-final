@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet} from './db';import {Jenis,susunKode,nomorBerikutnya,nomorLoncat,nomorTerdekat,hariKerja,pad} from './lib/codes';import {Closing,Dicari} from './Closing';import {Riwayat,Pengaturan} from './Lain';import {useOpsi,uni} from './opsi';import {Admin,Login,Ubah,Status,keRelease,hapus,Badge,Status3} from './Admin';import {server,sb,sinkron} from './sync';import {useRegisterSW} from 'virtual:pwa-register/react';
+import {db,Pallet} from './db';import {Jenis,susunKode,nomorBerikutnya,nomorLoncat,nomorTerdekat,hariKerja,pad} from './lib/codes';import {Closing,Dicari} from './Closing';import {Riwayat,Pengaturan} from './Lain';import {useOpsi,uni} from './opsi';import {Admin,Login,Ubah,Status,keRelease,hapus,Badge,Status3} from './Admin';import {server,sb,sinkron,pulihkanPeran,adalahAdmin} from './sync';import {unduhExcel} from './excel';import {useRegisterSW} from 'virtual:pwa-register/react';
 const P={Creamer:{line:['01','02'],kemasan:['Big Bag','Zak'],berat:[750,800],produk:['TRC 033','TRC 035','TRC 093','Instan Tea','TRS 07'],mix:'01A'},
 Kopi:{line:['1E1','1E2'],kemasan:['Bag','Karton'],berat:[200,170],produk:['T630FL','T44 BC','Kopi Supremo'],mix:'01'}};
 const PLANT='TGR2';
@@ -17,7 +17,7 @@ function Home(){
   const c=useLiveQuery(()=>db.pallets.where('tanggal').equals(t).count().catch(()=>0),[t],0);
   const dc=useLiveQuery(()=>db.dicari.where('status').equals('Dicari').count(),[],0);const n=(j:Jenis)=>useLiveQuery(()=>db.pallets.where('jenis').equals(j).filter(p=>(p.sesiId?p.sesiId.slice(0,10):p.tanggal)===t).count(),[t],0);
   return <>
-   <div className="k"><b>Shift saya</b>
+   {adalahAdmin()&&<a className="b p" href="#/admin">Mode Admin: koreksi dan buka kembali shift</a>}<div className="k"><b>Shift saya</b>
     <div className="g"><div><label>Shift</label><Sel v={s.shift} o={['1','2','3']} on={x=>setS({...s,shift:x})}/></div>
     <div><label>Grup</label><Sel v={s.grup} o={['A','B','C','D']} on={x=>setS({...s,grup:x})}/></div></div>
     <label>Nama checker</label><input value={s.nama} onChange={e=>setS({...s,nama:e.target.value})}/></div>
@@ -82,7 +82,7 @@ function Input({jenis}:{jenis:Jenis}){
 
 function Rekap(){
   const [j,setJ]=useState<Jenis>('Creamer');const [q,setQ]=useState('');const [t,setT]=useState(hariKerja(new Date(),ls('saya',{shift:'1'}).shift));
-  const [edit,setEdit]=useState<Pallet|null>(null);const kunci=useLiveQuery(async()=>new Set((await db.sesi.toArray()).map(x=>x.id)),[],new Set<string>());
+  const adm=adalahAdmin();const [edit,setEdit]=useState<Pallet|null>(null);const kunci=useLiveQuery(async()=>new Set((await db.sesi.toArray()).map(x=>x.id)),[],new Set<string>());
   const ps=useLiveQuery(()=>db.pallets.where('jenis').equals(j).filter(p=>(p.sesiId?p.sesiId.slice(0,10):p.tanggal)===t).toArray(),[j,t],[] as Pallet[]);
   const l=[...ps].filter(p=>!q||String(p.no).padStart(3,'0').includes(q)).sort((a,b)=>b.no-a.no);
   const loncat=useLiveQuery(async()=>{let n=0; // nomor loncat dihitung per tanggal produksi dari SEMUA pallet, bukan hanya sesi ini
@@ -92,18 +92,23 @@ function Rekap(){
    <div className="g" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
    <div className="k"><label>Hari kerja</label><input type="date" value={t} onChange={e=>setT(e.target.value)}/>
     <div style={{fontSize:12,marginTop:6}}>Shift 3 yang lewat tengah malam ikut hari kerja saat shift dimulai. Ubah tanggal untuk melihat hari sebelumnya.</div></div>
+   <div className="k"><b>Unduh Excel hari kerja {t}</b>
+    <button className="p" style={{margin:'8px 0'}} onClick={()=>unduhExcel(j,t)}>Excel 1 hari penuh (semua shift)</button>
+    {[...ps.reduce((m,p)=>p.sesiId?m.set(p.sesiId,(m.get(p.sesiId)||0)+1):m,new Map<string,number>())].map(([sid,n])=>
+      <button key={sid} className="s" style={{marginBottom:6}} onClick={()=>unduhExcel(j,t,sid)}>Excel shift {sid.slice(11).replace('-',' · ')} ({n})</button>)}
+    {ps.length===0&&<div style={{fontSize:13}}>Tidak ada data pada hari kerja ini.</div>}</div>
    <div className="k">{ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'} · Release {hit('Release')} · Hold {hit('Hold')} · Reject {hit('Reject')} · loncat {loncat}</div>
-   <a className="b p" href="#/closing">Lanjut ke Closing</a>{edit&&<Ubah p={edit} admin={false} onDone={()=>setEdit(null)}/>}<input placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
+   <a className="b p" href="#/closing">Lanjut ke Closing</a>{edit&&<Ubah p={edit} admin={adm&&kunci.has(edit.sesiId+'-'+edit.jenis)} onDone={()=>setEdit(null)}/>}<input placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
    {l.map(p=><div className="k" key={p.id}><b>{String(p.no).padStart(3,'0')}</b> · {p.tanggal.slice(8)}/{p.tanggal.slice(5,7)} · {p.produk}{p.material?` (${p.material})`:''} · {p.kemasan} {p.berat} kg · <Badge s={p.status}/>{ps.filter(x=>x.no===p.no&&x.tanggal===p.tanggal).length>1&&<b style={{color:'#b00'}}> · BENTROK</b>}{p.koreksi&&<i> · Koreksi admin</i>}
-     {!kunci.has(p.sesiId+'-'+p.jenis)&&<div style={{marginTop:8}}>
-      {p.status!=='Release'&&<button className="s" onClick={()=>keRelease(p)}>Ubah ke Release</button>}
-      <button className="s" onClick={()=>setEdit(p)}>Ubah</button><button className="s" onClick={()=>confirm('Hapus pallet '+String(p.no).padStart(3,'0')+'?')&&hapus(p)}>Hapus</button></div>}</div>)}</>;
+     {(adm||!kunci.has(p.sesiId+'-'+p.jenis))&&<div style={{marginTop:8}}>
+      {p.status!=='Release'&&!kunci.has(p.sesiId+'-'+p.jenis)&&<button className="s" onClick={()=>keRelease(p)}>Ubah ke Release</button>}
+      <button className="s" onClick={()=>setEdit(p)}>Ubah</button>{!kunci.has(p.sesiId+'-'+p.jenis)&&<button className="s" onClick={()=>confirm('Hapus pallet '+String(p.no).padStart(3,'0')+'?')&&hapus(p)}>Hapus</button>}</div>}</div>)}</>;
 }
 
 export default function App(){
   const [s,setS]=useState(location.hash.slice(2)||'home');
   useEffect(()=>{const h=()=>setS(location.hash.slice(2)||'home');addEventListener('hashchange',h);return()=>removeEventListener('hashchange',h)},[]);
-  const [ok,setOk]=useState(!server);useEffect(()=>{sb?.auth.getSession().then(r=>setOk(!!r.data.session))},[]);
+  const [ok,setOk]=useState(!server);useEffect(()=>{pulihkanPeran().then(setOk)},[]);
   const {needRefresh:[nr],updateServiceWorker}=useRegisterSW();
   if(!ok)return <Login onOk={()=>{setOk(true);sinkron()}}/>;
   return <>{nr&&<div className="w" style={{margin:0,borderRadius:0}}>Versi baru tersedia. <button className="s" onClick={()=>updateServiceWorker(true)}>Muat ulang</button></div>}<header>{s!=='home'&&<a href="#/" style={{color:'#fff',marginRight:12}}>‹ Home</a>}Checker Entry FG</header>

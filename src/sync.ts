@@ -4,6 +4,11 @@ export const server=!!(URL_SUPABASE&&KUNCI_PUBLIK);
 export const sb:SupabaseClient|null=server?createClient(URL_SUPABASE,KUNCI_PUBLIK):null;
 let adminSb:SupabaseClient|null=null;
 export const adaAdmin=()=>!!adminSb;
+/** Admin masuk langsung dari layar masuk (sesi utama = akun admin). */
+export async function masukLangsungAdmin(kode:string){if(!sb)return 'Server belum diatur.';const e=await masuk(sb,EMAIL_ADMIN,kode);if(!e)adminSb=sb;return e}
+/** Saat aplikasi dibuka: apakah sudah masuk, dan apakah sesinya milik admin. */
+export async function pulihkanPeran(){if(!sb)return false;const {data}=await sb.auth.getSession();if(data.session?.user.email===EMAIL_ADMIN)adminSb=sb;return !!data.session}
+export const adalahAdmin=()=>!!sb&&adminSb===sb;
 const T:Record<string,[any,string]>={pallets:[db.pallets,'pallets'],sesi:[db.sesi,'shift_sessions'],dicari:[db.dicari,'missing_pallets'],chlog:[db.chlog,'change_log'],opsi:[db.opsi,'master_options']};
 const remote=new Set<string>(); // perubahan yang datang dari server tidak dikirim balik
 /** Setiap tulis/ubah/hapus lokal otomatis masuk antrean (outbox). */

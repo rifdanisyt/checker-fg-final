@@ -1,11 +1,17 @@
-import {db} from './db';import {Jenis,susunKode} from './lib/codes';
+import {db,Pallet,Sesi,Cari} from './db';import {Jenis,susunKode} from './lib/codes';
 /** Buat dan unduh Excel. hari = tanggal hari kerja; sid kosong = gabungan semua shift. */
 export async function unduhExcel(jenis:Jenis,hari:string,sid?:string){
-  const ExcelJS=(await import('exceljs')).default;
   const ps=(await db.pallets.where('jenis').equals(jenis).toArray()).filter(p=>p.sesiId?.startsWith(hari)&&(!sid||p.sesiId===sid))
     .sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.no-b.no);
   const ses=(await db.sesi.toArray()).filter(s=>s.jenis===jenis&&s.sid.startsWith(hari)&&(!sid||s.sid===sid));
   const dc=(await db.dicari.toArray()).filter(c=>c.jenis===jenis);
+  const buf=await buatExcel(jenis,hari,sid,ps,ses,dc);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`${jenis}_${hari}_${sid?'Shift'+sid.slice(11).replace('-','_'):'Harian'}.xlsx`;a.click();
+}
+/** Susun file xlsx tanpa mengunduh (bisa diuji). Rumus memakai fungsi standar agar sama di Excel dan LibreOffice. */
+export async function buatExcel(jenis:Jenis,hari:string,sid:string|undefined,ps:Pallet[],ses:Sesi[],dc:Cari[]){
+  const ExcelJS=(await import('exceljs')).default;
   const wb=new ExcelJS.Workbook();
   const head=(r:any)=>r.eachCell((c:any)=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1D2530'}}});
   // Lembar 1: Data Pallet (diurutkan tanggal produksi lalu nomor)
@@ -27,9 +33,9 @@ export async function unduhExcel(jenis:Jenis,hari:string,sid?:string){
   const rg=(c:string)=>`'Data Pallet'!$${c}$4:$${c}$2000`;
   const w2=wb.addWorksheet('Ringkasan');w2.getColumn(1).width=34;[2,3,4,5,6].forEach(i=>w2.getColumn(i).width=12);
   w2.addRow(['Per shift']);w2.addRow(['Shift','Pallet','Total kg','Release','Hold','Reject']);head(w2.getRow(2));
-  [1,2,3].forEach(s=>{const x=ps.filter(p=>p.shiftSaya.startsWith(String(s)));const n=(st:string)=>x.filter(p=>p.status===st).length,m=`${rg('M')},"${s}*"`;
-    w2.addRow([`Shift ${s}`,{formula:`COUNTIFS(${m})`,result:x.length},{formula:`SUMIFS(${rg('J')},${m})`,result:x.reduce((a,p)=>a+p.berat,0)},
-      ...['Release','Hold','Reject'].map(st=>({formula:`COUNTIFS(${m},${rg('K')},"${st}")`,result:n(st)}))])});
+  [1,2,3].forEach(s=>{const x=ps.filter(p=>p.shiftSaya.startsWith(String(s)));const n=(st:string)=>x.filter(p=>p.status===st).length,m=`LEFT(${rg('M')},1)="${s}"`;
+    w2.addRow([`Shift ${s}`,{formula:`SUMPRODUCT(--(${m}))`,result:x.length},{formula:`SUMPRODUCT((${m})*${rg('J')})`,result:x.reduce((a,p)=>a+p.berat,0)},
+      ...['Release','Hold','Reject'].map(st=>({formula:`SUMPRODUCT((${m})*(${rg('K')}="${st}"))`,result:n(st)}))])});
   w2.addRow(['Total',{formula:'SUM(B3:B5)',result:ps.length},{formula:'SUM(C3:C5)',result:ps.reduce((a,p)=>a+p.berat,0)},
     ...[4,5,6].map(c=>{const L='DEF'[c-4],st=['Release','Hold','Reject'][c-4];return {formula:`SUM(${L}3:${L}5)`,result:ps.filter(p=>p.status===st).length}})]);
   w2.addRow([]);w2.addRow(['Per produk + kemasan + berat','Pallet','Total kg']);head(w2.getRow(w2.rowCount));
@@ -46,7 +52,5 @@ export async function unduhExcel(jenis:Jenis,hari:string,sid?:string){
   w3.columns.forEach(c=>c.width=18);
   wb.eachSheet(ws=>{ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
     ws.eachRow(r=>r.eachCell(c=>{c.font={...c.font,name:'Calibri'}}))});
-  const buf=await wb.xlsx.writeBuffer();
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));
-  a.download=`${jenis}_${hari}_${sid?'Shift'+sid.slice(11).replace('-','_'):'Harian'}.xlsx`;a.click();
+  return wb.xlsx.writeBuffer();
 }

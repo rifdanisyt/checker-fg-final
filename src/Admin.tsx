@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,adaAdmin,adminTulis,sinkron} from './sync';import {useOpsi,uni} from './opsi';import {AKUN} from './akun';
+import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,masukLangsungAdmin,adaAdmin,adminTulis,sinkron} from './sync';import {useOpsi,uni} from './opsi';import {AKUN} from './akun';
 
 export async function catat(pid:string,who:string,alasan:string,lama:any,baru:any,admin=false){
   const c:Chlog={id:crypto.randomUUID(),pid,who,waktu:Date.now(),alasan,lama,baru};
@@ -13,17 +13,24 @@ export const Badge=({s}:{s:string})=><span className={'st st-'+s}>{s}</span>;
 export function Status3({v,on}:{v:string;on:(x:string)=>void}){
   return <div className="g3">{['Release','Hold','Reject'].map(x=><button key={x} type="button" className={'sb sb-'+x+(v===x?' on':'')} onClick={()=>on(x)}>{x}</button>)}</div>;
 }
-/** Masuk per akun checker (nama dipilih, kode akses diketik). */
+/** Layar masuk: pilih Checker (nama + kode) atau Admin (kode admin). */
 export function Login({onOk}:{onOk:()=>void}){
+  const [peran,setPeran]=useState<'checker'|'admin'>(localStorage.getItem('peran')==='admin'?'admin':'checker');
   const [a,setA]=useState(localStorage.getItem('akun')||AKUN[0].email);
   const [k,setK]=useState('');const [e,setE]=useState('');
-  const masuk=async()=>{const m=await masukChecker(a,k);if(m)return setE(m);
-    localStorage.setItem('akun',a);
+  const masuk=async()=>{
+    const m=peran==='admin'?await masukLangsungAdmin(k):await masukChecker(a,k);if(m)return setE(m);
     let s:any={shift:'1',grup:'A',nama:''};try{s={...s,...JSON.parse(localStorage.getItem('saya')||'{}')}}catch{}
-    localStorage.setItem('saya',JSON.stringify({...s,nama:AKUN.find(x=>x.email===a)?.nama||s.nama}));onOk()};
-  return <main><div className="k"><b>Masuk</b><label>Akun checker</label>
-   <select value={a} onChange={x=>setA(x.target.value)}>{AKUN.map(x=><option key={x.email} value={x.email}>{x.nama}</option>)}</select>
-   <label>Kode akses</label><input type="password" value={k} onChange={x=>setK(x.target.value)} style={{marginBottom:10}}/>
+    const nama=peran==='admin'?'Admin':(AKUN.find(x=>x.email===a)?.nama||s.nama);
+    localStorage.setItem('peran',peran);if(peran==='checker')localStorage.setItem('akun',a);
+    localStorage.setItem('saya',JSON.stringify({...s,nama}));onOk()};
+  return <main><div className="k"><b>Masuk sebagai</b>
+   <div className="g" style={{margin:'8px 0'}}>{(['checker','admin'] as const).map(x=>
+     <button key={x} className={peran===x?'p':''} onClick={()=>{setPeran(x);setE('')}}>{x==='admin'?'Admin':'Checker'}</button>)}</div>
+   {peran==='checker'&&<><label>Akun checker</label>
+    <select value={a} onChange={x=>setA(x.target.value)}>{AKUN.map(x=><option key={x.email} value={x.email}>{x.nama}</option>)}</select></>}
+   <label>{peran==='admin'?'Kode admin':'Kode akses'}</label>
+   <input type="password" value={k} onChange={x=>setK(x.target.value)} style={{marginBottom:10}}/>
    {e&&<div className="w">{e}</div>}<button className="p" onClick={masuk}>Masuk</button></div></main>;
 }
 

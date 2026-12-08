@@ -30,7 +30,7 @@ export function Pengaturan(){
   return <><div className="k"><b>Cadangan data</b><p style={{fontSize:13}}>Terakhir: {cad}. Unduh sebelum ganti HP atau hapus data Chrome.</p>
     <button className="p" onClick={cadangan}>Unduh cadangan semua data</button></div>
    <KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Sinkronisasi</b><p style={{fontSize:13}}>Kalau data di HP ini belum muncul di perangkat lain, kirim ulang semua data.</p><button className="p" onClick={async()=>{await kirimUlangSemua();alert(await sinkron())}}>Kirim ulang semua data ke server</button>{server&&<button style={{marginTop:8}} onClick={async()=>{if(confirm('Keluar dari akun ini? Data di HP tidak dihapus.')){await sb!.auth.signOut();location.reload()}}}>Keluar / ganti akun</button>}</div><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
-   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.2.0 · Plant TGR2</div></>;
+   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.3.0 · Plant TGR2</div></>;
 }
 
 function Daftar({judul,items,simpan,angka}:{judul:string;items:(string|number)[];simpan:(x:any[])=>void;angka?:boolean}){
