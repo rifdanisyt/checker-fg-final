@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,masukLangsungAdmin,adaAdmin,adminTulis,sinkron} from './sync';import {useOpsi,uni} from './opsi';import {AKUN} from './akun';
+import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,masukLangsungAdmin,adaAdmin,adminTulis,sinkron,adalahAdmin,emailSaya} from './sync';import {useOpsi,uni} from './opsi';import {AKUN} from './akun';
 
 export async function catat(pid:string,who:string,alasan:string,lama:any,baru:any,admin=false){
   const c:Chlog={id:crypto.randomUUID(),pid,who,waktu:Date.now(),alasan,lama,baru};
@@ -101,4 +101,25 @@ export function Admin(){
       <button className="s" style={{marginLeft:8}} onClick={()=>setEdit(p)}>Ubah</button></div>)}</div>}
    {edit&&<Ubah p={edit} admin onDone={()=>setEdit(null)}/>}
    <div className="k"><b>Catatan perubahan</b>{log.map(c=><div key={c.id} style={{fontSize:12,marginTop:6}}>{new Date(c.waktu).toLocaleString('id')} · {c.who} · {c.alasan||'-'}<br/>{JSON.stringify(c.lama)} → {JSON.stringify(c.baru)}</div>)}</div></>;
+}
+
+/** Alasan sebuah pallet tidak boleh diubah akun ini ('' = boleh). Admin selalu boleh. */
+export function alasanKunci(p:Pallet,tertutup:Set<string>,hariIni:string):string{
+  if(adalahAdmin())return '';
+  if(tertutup.has(p.sesiId+'-'+p.jenis))return 'shift sudah di-closing';
+  if((p.sesiId?p.sesiId.slice(0,10):p.tanggal)!==hariIni)return 'hari kerja sudah lewat';
+  if(server){const milik=p.akun?p.akun===emailSaya():p.checker===saya();if(!milik)return 'data milik '+(p.checker||'akun lain')}
+  return '';
+}
+export const Menu=({h,t,d,p}:{h:string;t:string;d:string;p?:boolean})=>
+  <a className={'b'+(p?' p':'')} href={h}><b>{t}</b><span className="d">{d}</span></a>;
+/** Beranda khusus admin: tanpa isian, hanya pemeriksaan dan koreksi. */
+export function BerandaAdmin(){
+  return <><div className="k"><b>Beranda Admin</b><div className="hint">Admin tidak mengisi data pallet. Tugas admin: memeriksa, mengoreksi bila perlu, dan mengunduh laporan.</div></div>
+   <Menu p h="#/admin" t="Koreksi data" d="Ubah pallet di shift yang sudah ditutup, atau buka kembali shift"/>
+   <Menu h="#/rekap" t="Rekap semua hari" d="Lihat data per hari, ubah bila perlu, unduh Excel"/>
+   <Menu h="#/riwayat" t="Riwayat dan Excel" d="Unduh laporan harian atau per shift"/>
+   <Menu h="#/dicari" t="Pallet Dicari" d="Pantau nomor pallet yang belum ketemu"/>
+   <Menu h="#/pengaturan" t="Pengaturan" d="Daftar produk dan nomor material, ganti kode, cadangan"/>
+   <Status/></>;
 }

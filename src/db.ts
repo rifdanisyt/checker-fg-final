@@ -1,9 +1,9 @@
 import Dexie,{Table} from 'dexie';import {Jenis} from './lib/codes';
 export interface Pallet{id:string;jenis:Jenis;tanggal:string;line:string;mix:string;no:number;shift:number;grup:string;
 produk:string;kemasan:string;berat:number;status:'Release'|'Hold'|'Reject';ket:string;checker:string;shiftSaya:string;sesiId?:string;
-waktuInput:number;waktuUbah:number;deviceId:string;koreksi?:string;material?:string}
+waktuInput:number;waktuUbah:number;deviceId:string;koreksi?:string;material?:string;akun?:string}
 /** Sesi shift yang sudah ditutup (id = sesiId-jenis). Entri sesi tertutup terkunci. */
-export interface Sesi{id:string;sid:string;jenis:Jenis;operator:string;jumlah:number;ditutup:number;acuan:Record<string,string>}
+export interface Sesi{id:string;sid:string;jenis:Jenis;operator:string;jumlah:number;ditutup:number;acuan:Record<string,string>;akun?:string}
 /** Item Pallet Dicari, terikat (jenis, tanggal produksi, nomor). */
 export interface Cari{id:string;jenis:Jenis;tanggal:string;no:number;status:'Dicari'|'Ditemukan'|'Selesai';sejak:string;oleh:string;alasan?:string;catatan?:string;selesaiOleh?:string}
 /** Catatan perubahan: siapa, kapan, alasan, nilai lama, nilai baru. */

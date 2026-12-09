@@ -1,5 +1,5 @@
 import {useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet} from './db';import {Jenis,hariKerja} from './lib/codes';import {unduhExcel} from './excel';import {Jn} from './Closing';import {useOpsi,Opsi} from './opsi';import {kirimUlangSemua,sinkron,sb,server} from './sync';
+import {db,Pallet} from './db';import {Jenis,hariKerja} from './lib/codes';import {unduhExcel} from './excel';import {Jn} from './Closing';import {useOpsi,Opsi} from './opsi';import {kirimUlangSemua,sinkron,sb,server,gantiKode,emailSaya} from './sync';
 
 export function Riwayat(){
   const [j,setJ]=useState<Jenis>('Creamer');
@@ -29,8 +29,8 @@ export function Pengaturan(){
       sesiId:`${hariKerja(new Date(),s.shift)}-${s.shift}${s.grup}-${s.nama}`,waktuInput:now,waktuUbah:now,deviceId:'contoh'})))};
   return <><div className="k"><b>Cadangan data</b><p style={{fontSize:13}}>Terakhir: {cad}. Unduh sebelum ganti HP atau hapus data Chrome.</p>
     <button className="p" onClick={cadangan}>Unduh cadangan semua data</button></div>
-   <KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Sinkronisasi</b><p style={{fontSize:13}}>Kalau data di HP ini belum muncul di perangkat lain, kirim ulang semua data.</p><button className="p" onClick={async()=>{await kirimUlangSemua();alert(await sinkron())}}>Kirim ulang semua data ke server</button>{server&&<button style={{marginTop:8}} onClick={async()=>{if(confirm('Keluar dari akun ini? Data di HP tidak dihapus.')){await sb!.auth.signOut();location.reload()}}}>Keluar / ganti akun</button>}</div><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
-   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.3.0 · Plant TGR2</div></>;
+   {server&&<GantiKode/>}<KelolaPilihan/><a className="b" href="#/admin">Mode Admin</a><div className="k"><b>Sinkronisasi</b><p style={{fontSize:13}}>Kalau data di HP ini belum muncul di perangkat lain, kirim ulang semua data.</p><button className="p" onClick={async()=>{await kirimUlangSemua();alert(await sinkron())}}>Kirim ulang semua data ke server</button>{server&&<button style={{marginTop:8}} onClick={async()=>{if(confirm('Keluar dari akun ini? Data di HP tidak dihapus.')){await sb!.auth.signOut();location.reload()}}}>Keluar / ganti akun</button>}</div><div className="k"><b>Uji coba</b><button style={{marginTop:8}} onClick={contoh}>Isi data contoh</button></div>
+   <div className="k" style={{fontSize:13}}>Versi aplikasi 1.4.0 · Plant TGR2</div></>;
 }
 
 function Daftar({judul,items,simpan,angka}:{judul:string;items:(string|number)[];simpan:(x:any[])=>void;angka?:boolean}){
@@ -73,4 +73,20 @@ function DaftarProduk({o,simpan}:{o:Opsi;simpan:(p:string[],m:Record<string,stri
      <button className="s" onClick={()=>confirm('Hapus "'+a+'" dari daftar?')&&ubah(i,'','')}>Hapus</button></div>)}
    <div style={{display:'flex',gap:6}}><input style={{flex:2}} placeholder="Produk baru" value={nb} onChange={e=>setNb(e.target.value)}/>
      <input style={{flex:1}} placeholder="No. Material" value={mb} onChange={e=>setMb(e.target.value)}/><button className="s" onClick={tambah}>Tambah</button></div></div>;
+}
+
+/** Ganti kode akses milik akun yang sedang masuk (checker atau admin). */
+function GantiKode(){
+  const [lama,setLama]=useState('');const [baru,setBaru]=useState('');const [ulang,setUlang]=useState('');const [pesan,setPesan]=useState('');
+  const ganti=async()=>{
+    if(baru.length<6)return setPesan('Kode baru minimal 6 karakter.');
+    if(baru!==ulang)return setPesan('Pengulangan kode baru tidak sama.');
+    setPesan('Memproses...');const e=await gantiKode(lama,baru);
+    if(e)return setPesan(e);setLama('');setBaru('');setUlang('');setPesan('Kode akses berhasil diganti. Pakai kode baru saat masuk berikutnya.')};
+  return <div className="k"><b>Ganti kode akses</b>
+   <div className="hint">Untuk akun yang sedang masuk ({emailSaya()||'-'}). Kode tersimpan terenkripsi, jadi tidak bisa dilihat siapa pun, hanya bisa diganti.</div>
+   <label>Kode lama</label><input type="password" value={lama} onChange={e=>setLama(e.target.value)}/>
+   <label>Kode baru (minimal 6 karakter)</label><input type="password" value={baru} onChange={e=>setBaru(e.target.value)}/>
+   <label>Ulangi kode baru</label><input type="password" value={ulang} onChange={e=>setUlang(e.target.value)}/>
+   <button className="p" style={{marginTop:10}} onClick={ganti}>Ganti kode</button>{pesan&&<div className="hint">{pesan}</div>}</div>;
 }

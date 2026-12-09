@@ -1,5 +1,5 @@
 import {useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
-import {db,Pallet,Cari} from './db';import {Jenis,nomorLoncat,hariKerja,pad} from './lib/codes';import {unduhExcel} from './excel';import {keRelease,Badge} from './Admin';
+import {db,Pallet,Cari} from './db';import {Jenis,nomorLoncat,hariKerja,pad} from './lib/codes';import {unduhExcel} from './excel';import {keRelease,Badge} from './Admin';import {emailSaya} from './sync';
 function ls<T>(k:string,d:T):T{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
 export const Jn=({j,on}:{j:Jenis;on:(x:Jenis)=>void})=><div className="g" style={{marginBottom:12}}>
  {(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>on(x)}>{x}</button>)}</div>;
@@ -20,7 +20,7 @@ export function Closing(){
     for(const t of tgl)for(const n of loncat(t))
       if(!(await db.dicari.where({jenis:j,tanggal:t,no:n}).first()))
         await db.dicari.add({id:crypto.randomUUID(),jenis:j,tanggal:t,no:n,status:'Dicari',sejak:saya.shift+saya.grup,oleh:saya.nama});
-    await db.sesi.put({id:key,sid,jenis:j,operator:op.trim(),jumlah:ps.length,ditutup:Date.now(),acuan:ref});setErr('');await unduhExcel(j,sid.slice(0,10),sid);
+    await db.sesi.put({id:key,sid,jenis:j,operator:op.trim(),jumlah:ps.length,ditutup:Date.now(),acuan:ref,...(emailSaya()?{akun:emailSaya()}:{})});setErr('');await unduhExcel(j,sid.slice(0,10),sid);
   };
   const bad=ps.filter(p=>p.status!=='Release'),jml=tgl.flatMap(loncat);
   return <><Jn j={j} on={setJ}/>

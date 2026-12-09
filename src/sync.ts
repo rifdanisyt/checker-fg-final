@@ -5,9 +5,9 @@ export const sb:SupabaseClient|null=server?createClient(URL_SUPABASE,KUNCI_PUBLI
 let adminSb:SupabaseClient|null=null;
 export const adaAdmin=()=>!!adminSb;
 /** Admin masuk langsung dari layar masuk (sesi utama = akun admin). */
-export async function masukLangsungAdmin(kode:string){if(!sb)return 'Server belum diatur.';const e=await masuk(sb,EMAIL_ADMIN,kode);if(!e)adminSb=sb;return e}
+export async function masukLangsungAdmin(kode:string){if(!sb)return 'Server belum diatur.';const e=await masuk(sb,EMAIL_ADMIN,kode);if(!e){adminSb=sb;localStorage.setItem('email',EMAIL_ADMIN)}return e}
 /** Saat aplikasi dibuka: apakah sudah masuk, dan apakah sesinya milik admin. */
-export async function pulihkanPeran(){if(!sb)return false;const {data}=await sb.auth.getSession();if(data.session?.user.email===EMAIL_ADMIN)adminSb=sb;return !!data.session}
+export async function pulihkanPeran(){if(!sb)return false;const {data}=await sb.auth.getSession();if(data.session?.user.email)localStorage.setItem('email',data.session.user.email);if(data.session?.user.email===EMAIL_ADMIN)adminSb=sb;return !!data.session}
 export const adalahAdmin=()=>!!sb&&adminSb===sb;
 const T:Record<string,[any,string]>={pallets:[db.pallets,'pallets'],sesi:[db.sesi,'shift_sessions'],dicari:[db.dicari,'missing_pallets'],chlog:[db.chlog,'change_log'],opsi:[db.opsi,'master_options']};
 const remote=new Set<string>(); // perubahan yang datang dari server tidak dikirim balik
@@ -24,7 +24,14 @@ export async function masuk(c:SupabaseClient,email:string,kode:string){
   if(n>=5)localStorage.setItem('lock',String(Date.now()+60000));
   return 'Kode salah atau tidak ada sinyal.';
 }
-export const masukChecker=(email:string,kode:string)=>masuk(sb!,email,kode);
+export const masukChecker=async(email:string,kode:string)=>{const e=await masuk(sb!,email,kode);if(!e)localStorage.setItem('email',email);return e};
+export const emailSaya=()=>localStorage.getItem('email')||'';
+/** Ganti kode akses akun yang sedang masuk (kode lama diperiksa dulu). Mengembalikan pesan salah, atau '' jika berhasil. */
+export async function gantiKode(lama:string,baru:string){
+  if(!sb)return 'Server belum diatur.';const email=emailSaya();if(!email)return 'Masuk dulu.';
+  const a=await sb.auth.signInWithPassword({email,password:lama});if(a.error)return 'Kode lama salah.';
+  const b=await sb.auth.updateUser({password:baru});return b.error?'Gagal: '+b.error.message:'';
+}
 export async function masukAdmin(kode:string){
   const c=createClient(URL_SUPABASE,KUNCI_PUBLIK,{auth:{persistSession:false,autoRefreshToken:true}});
   const e=await masuk(c,EMAIL_ADMIN,kode);if(!e)adminSb=c;return e;
@@ -46,7 +53,7 @@ export async function sinkron():Promise<string>{
   try{
     for(const o of await db.outbox.orderBy('k').toArray()){ // kirim antrean
       const [t,tn]=T[o.tbl];const row=o.op==='up'?await t.get(o.id):null;
-      const {error}=await sb.from(tn).upsert({id:o.id,data:row||{_del:true},updated_at:0});
+      const {error}=await sb.from(tn).upsert({id:o.id,data:row||{_del:true,akun:emailSaya()},updated_at:0});
       if(error){
         // hanya penolakan aturan keamanan (mis. sesi terkunci) yang dibuang; "permission denied for table" tetap dianggap gagal
         if(error.code==='42501'&&/row-level security/i.test(error.message))tolak++;else throw error;
