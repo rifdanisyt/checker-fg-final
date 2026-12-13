@@ -115,11 +115,18 @@ export const Menu=({h,t,d,p}:{h:string;t:string;d:string;p?:boolean})=>
   <a className={'b'+(p?' p':'')} href={h}><b>{t}</b><span className="d">{d}</span></a>;
 /** Beranda khusus admin: tanpa isian, hanya pemeriksaan dan koreksi. */
 export function BerandaAdmin(){
-  return <><div className="k"><b>Beranda Admin</b><div className="hint">Admin tidak mengisi data pallet. Tugas admin: memeriksa, mengoreksi bila perlu, dan mengunduh laporan.</div></div>
-   <Menu p h="#/admin" t="Koreksi data" d="Ubah pallet di shift yang sudah ditutup, atau buka kembali shift"/>
-   <Menu h="#/rekap" t="Rekap semua hari" d="Lihat data per hari, ubah bila perlu, unduh Excel"/>
-   <Menu h="#/riwayat" t="Riwayat dan Excel" d="Unduh laporan harian atau per shift"/>
-   <Menu h="#/dicari" t="Pallet Dicari" d="Pantau nomor pallet yang belum ketemu"/>
-   <Menu h="#/pengaturan" t="Pengaturan" d="Daftar produk dan nomor material, ganti kode, cadangan"/>
+  return <><div className="home"><div className="side"><div className="k"><b>Beranda Admin</b>
+   <div className="hint">Admin tidak mengisi data pallet. Tugas admin: memeriksa, mengoreksi bila perlu, dan mengunduh laporan.</div></div></div>
+   <div className="menus">
+    <h3 className="grp">Pemeriksaan dan koreksi</h3>
+    <div className="mg">
+     <Menu p h="#/admin" t="Koreksi data" d="Ubah pallet di shift yang sudah ditutup, atau buka kembali shift"/>
+     <Menu h="#/rekap" t="Rekap semua hari" d="Lihat data per hari, ubah bila perlu, unduh Excel"/></div>
+    <h3 className="grp">Laporan dan lainnya</h3>
+    <div className="mg">
+     <Menu h="#/riwayat" t="Riwayat dan Excel" d="Unduh laporan harian atau per shift"/>
+     <Menu h="#/dicari" t="Pallet Dicari" d="Pantau nomor pallet yang belum ketemu"/>
+     <Menu h="#/pengaturan" t="Pengaturan" d="Daftar produk dan nomor material, ganti kode, cadangan"/></div>
+   </div></div>
    <Status/></>;
 }

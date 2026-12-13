@@ -17,20 +17,31 @@ function Home(){
   const dc=useLiveQuery(()=>db.dicari.where('status').equals('Dicari').count(),[],0);
   const n=(j:Jenis)=>useLiveQuery(()=>db.pallets.where('jenis').equals(j).filter(p=>(p.sesiId?p.sesiId.slice(0,10):p.tanggal)===t).count(),[t],0);
   return <>
-   <div className="k"><b>Halo, {s.nama||'Checker'}</b>
-    <div className="hint">Hari kerja {t.split('-').reverse().join('/')} · Shift {s.shift}{s.grup}</div>
-    <div className="g" style={{marginTop:8}}><div><label>Shift saya</label><Sel v={s.shift} o={['1','2','3']} on={x=>setS({...s,shift:x})}/></div>
-    <div><label>Grup</label><Sel v={s.grup} o={['A','B','C','D']} on={x=>setS({...s,grup:x})}/></div></div>
-    {(!server||!s.nama)&&<><label>Nama checker</label><input value={s.nama} onChange={e=>setS({...s,nama:e.target.value})}/></>}
-    <div className="hint">Pilih shift dan grup Anda sebelum mulai mengisi data.</div></div>
-   <div className="k"><b>Urutan kerja</b><div className="hint">1. Isi data pallet, 2. Cek di Rekap, 3. Closing shift. Setelah Closing, data shift Anda terkunci dan tidak bisa diubah lagi.</div></div>
-   <Menu p h="#/Creamer" t="Isi data Creamer" d={`Catat pallet baru · ${n('Creamer')} tercatat hari kerja ini`}/>
-   <Menu p h="#/Kopi" t="Isi data Kopi" d={`Catat pallet baru · ${n('Kopi')} tercatat hari kerja ini`}/>
-   <Menu h="#/rekap" t="Rekap dan ubah data" d="Cek data shift ini, perbaiki bila salah, unduh Excel"/>
-   <Menu h="#/closing" t="Closing shift" d="Tutup shift dan serah terima ke produksi"/>
-   <Menu h="#/dicari" t={`Pallet Dicari (${dc})`} d="Nomor pallet yang loncat atau belum ketemu"/>
-   <Menu h="#/riwayat" t="Riwayat dan Excel" d="Lihat hari sebelumnya dan unduh laporan"/>
-   <Menu h="#/pengaturan" t="Pengaturan" d="Pilihan produk, ganti kode akses, cadangan"/>
+   <div className="home">
+   <div className="side">
+    <div className="k"><b>Halo, {s.nama||'Checker'}</b>
+     <div className="hint">Hari kerja {t.split('-').reverse().join('/')} · Shift {s.shift}{s.grup}</div>
+     <div className="g" style={{marginTop:8}}><div><label>Shift saya</label><Sel v={s.shift} o={['1','2','3']} on={x=>setS({...s,shift:x})}/></div>
+     <div><label>Grup</label><Sel v={s.grup} o={['A','B','C','D']} on={x=>setS({...s,grup:x})}/></div></div>
+     {(!server||!s.nama)&&<><label>Nama checker</label><input value={s.nama} onChange={e=>setS({...s,nama:e.target.value})}/></>}
+     <div className="hint">Pilih shift dan grup Anda sebelum mulai mengisi data.</div></div>
+    <div className="k"><b>Urutan kerja</b><div className="hint">1. Isi data pallet, 2. Cek di Rekap, 3. Closing shift. Setelah Closing, data shift Anda terkunci dan tidak bisa diubah lagi.</div></div>
+   </div>
+   <div className="menus">
+    <h3 className="grp">Isi data</h3>
+    <div className="mg">
+     <Menu p h="#/Creamer" t="Isi data Creamer" d={`Catat pallet baru · ${n('Creamer')} tercatat hari kerja ini`}/>
+     <Menu p h="#/Kopi" t="Isi data Kopi" d={`Catat pallet baru · ${n('Kopi')} tercatat hari kerja ini`}/></div>
+    <h3 className="grp">Cek dan tutup shift</h3>
+    <div className="mg">
+     <Menu h="#/rekap" t="Rekap dan ubah data" d="Cek data shift ini, perbaiki bila salah, unduh Excel"/>
+     <Menu h="#/closing" t="Closing shift" d="Tutup shift dan serah terima ke produksi"/></div>
+    <h3 className="grp">Lainnya</h3>
+    <div className="mg">
+     <Menu h="#/dicari" t={`Pallet Dicari (${dc})`} d="Nomor pallet yang loncat atau belum ketemu"/>
+     <Menu h="#/riwayat" t="Riwayat dan Excel" d="Lihat hari sebelumnya dan unduh laporan"/>
+     <Menu h="#/pengaturan" t="Pengaturan" d="Pilihan produk, ganti kode akses, cadangan"/></div>
+   </div></div>
    <Status/></>;
 }
 
@@ -95,16 +106,20 @@ function Rekap(){
     for(const d of [...new Set(ps.map(p=>p.tanggal))])n+=nomorLoncat((await db.pallets.where({jenis:j,tanggal:d}).toArray()).map(p=>p.no)).length;return n},[ps.map(p=>p.id).join()],0);
   const hit=(s:string)=>ps.filter(p=>p.status===s).length;
   return <>
-   <div className="g wide tabs" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
+   <div className="rk-top wide"><div>
+   <div className="g tabs" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
    <div className="k"><label>Hari kerja</label><input type="date" value={t} onChange={e=>setT(e.target.value)}/>
     <div className="hint">{t===hariIni?'Data hari kerja ini masih bisa diubah sampai Anda menekan Closing shift.':'Hari yang sudah lewat hanya bisa dilihat dan diunduh.'} Shift 3 yang lewat tengah malam ikut hari kerja saat shift dimulai.</div></div>
+   </div><div>
    <div className="k"><b>Unduh Excel hari kerja {t}</b>
     <button className="p" style={{margin:'8px 0'}} onClick={()=>unduhExcel(j,t)}>Excel 1 hari penuh (semua shift)</button>
     {[...ps.reduce((m,p)=>p.sesiId?m.set(p.sesiId,(m.get(p.sesiId)||0)+1):m,new Map<string,number>())].map(([sid,n])=>
       <button key={sid} className="s" style={{marginBottom:6}} onClick={()=>unduhExcel(j,t,sid)}>Excel shift {sid.slice(11).replace('-',' · ')} ({n})</button>)}
     {ps.length===0&&<div className="hint">Tidak ada data pada hari kerja ini.</div>}</div>
+   </div><div>
    <div className="k">{ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'} · Release {hit('Release')} · Hold {hit('Hold')} · Reject {hit('Reject')} · loncat {loncat}</div>
    {t===hariIni&&<Menu p h="#/closing" t="Lanjut ke Closing shift" d="Tutup shift setelah semua data benar"/>}
+   </div></div>
    {edit&&<Ubah p={edit} admin={adm&&kunci.has(edit.sesiId+'-'+edit.jenis)} onDone={()=>setEdit(null)}/>}
    <input className="wide search" placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
    {l.map(p=>{const why=alasanKunci(p,kunci,hariIni),tutup=kunci.has(p.sesiId+'-'+p.jenis);return <div className="k" key={p.id}>
@@ -126,5 +141,5 @@ export default function App(){
   const {needRefresh:[nr],updateServiceWorker}=useRegisterSW();
   if(!ok)return <Login onOk={()=>{setOk(true);sinkron()}}/>;
   return <>{nr&&<div className="w" style={{margin:0,borderRadius:0}}>Versi baru tersedia. <button className="s" onClick={()=>updateServiceWorker(true)}>Muat ulang</button></div>}<header>{s!=='home'&&<a href="#/" style={{color:'#fff',marginRight:12}}>‹ Home</a>}Checker Entry FG{adalahAdmin()&&<span style={{opacity:.7}}> · Admin</span>}</header>
-   <main>{s==='Creamer'||s==='Kopi'?<Input key={s} jenis={s}/>:s==='rekap'?<Rekap/>:s==='closing'?<Closing/>:s==='dicari'?<Dicari/>:s==='riwayat'?<Riwayat/>:s==='pengaturan'?<Pengaturan/>:s==='admin'?<Admin/>:<BerandaRoute/>}</main></>;
+   <main className={'pg-'+s}>{s==='Creamer'||s==='Kopi'?<Input key={s} jenis={s}/>:s==='rekap'?<Rekap/>:s==='closing'?<Closing/>:s==='dicari'?<Dicari/>:s==='riwayat'?<Riwayat/>:s==='pengaturan'?<Pengaturan/>:s==='admin'?<Admin/>:<BerandaRoute/>}</main></>;
 }
