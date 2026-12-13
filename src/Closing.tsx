@@ -1,7 +1,7 @@
 import {useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
 import {db,Pallet,Cari} from './db';import {Jenis,nomorLoncat,hariKerja,pad} from './lib/codes';import {unduhExcel} from './excel';import {keRelease,Badge} from './Admin';import {emailSaya} from './sync';
 function ls<T>(k:string,d:T):T{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
-export const Jn=({j,on}:{j:Jenis;on:(x:Jenis)=>void})=><div className="g" style={{marginBottom:12}}>
+export const Jn=({j,on}:{j:Jenis;on:(x:Jenis)=>void})=><div className="g wide tabs" style={{marginBottom:12}}>
  {(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>on(x)}>{x}</button>)}</div>;
 
 export function Closing(){

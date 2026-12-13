@@ -20,5 +20,18 @@ button.s{width:auto;min-height:40px;margin-right:6px}
 .sb.on{font-weight:700}
 .d{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:2px}
 .hint{font-size:13px;color:#5F6B76;margin-top:6px}
+.split{display:block}
+@media (min-width:900px){
+ header{padding:16px max(32px,calc((100vw - 1240px)/2 + 20px))}
+ main{max-width:1240px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-items:start;padding:22px 20px}
+ main>.k,main>.b,main>button{margin:0}
+ main>.wide,main>p,main>.w,main>.ok,main>.split{grid-column:1/-1}
+ .tabs{max-width:420px}.search{max-width:460px}.ubah{max-width:700px}
+ main.login{display:block;max-width:440px;margin-top:70px}
+ .k{padding:18px}
+ button:hover,a.b:hover{filter:brightness(.96);cursor:pointer}
+ .split{display:grid;grid-template-columns:430px 1fr;grid-template-areas:"kode form" "info form" "msg form" "save form";gap:14px;align-items:start}
+ .a-kode{grid-area:kode}.a-info{grid-area:info}.a-msg{grid-area:msg}.a-form{grid-area:form}.a-save{grid-area:save}
+}
 .ok{background:#D6F0DF;color:#14693E;border-radius:10px;padding:10px;margin-bottom:10px}
 </style></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>

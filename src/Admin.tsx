@@ -24,7 +24,7 @@ export function Login({onOk}:{onOk:()=>void}){
     const nama=peran==='admin'?'Admin':(AKUN.find(x=>x.email===a)?.nama||s.nama);
     localStorage.setItem('peran',peran);if(peran==='checker')localStorage.setItem('akun',a);
     localStorage.setItem('saya',JSON.stringify({...s,nama}));onOk()};
-  return <main><div className="k"><b>Masuk sebagai</b>
+  return <main className="login"><div className="k"><b>Masuk sebagai</b>
    <div className="g" style={{margin:'8px 0'}}>{(['checker','admin'] as const).map(x=>
      <button key={x} className={peran===x?'p':''} onClick={()=>{setPeran(x);setE('')}}>{x==='admin'?'Admin':'Checker'}</button>)}</div>
    {peran==='checker'&&<><label>Akun checker</label>
@@ -68,7 +68,7 @@ export function Ubah({p,admin,onDone}:{p:Pallet;admin:boolean;onDone:()=>void}){
     else await db.pallets.put(baru);
     await catat(p.id,admin?'Admin':saya(),f.alasan,lama,nb,admin);onDone();
   };
-  return <div className="k"><b>Ubah pallet {String(p.no).padStart(3,'0')} ({p.jenis})</b>
+  return <div className="k wide ubah"><b>Ubah pallet {String(p.no).padStart(3,'0')} ({p.jenis})</b>
    <label>Tanggal produksi</label><input type="date" value={f.tanggal} onChange={s('tanggal')}/>
    <div className="g"><div>{Pl('line','Line')}</div><div><label>Mix</label><input value={f.mix} onChange={s('mix')}/></div>
    <div><label>No. pallet</label><input inputMode="numeric" value={f.no} onChange={s('no')}/></div>

@@ -61,11 +61,11 @@ function Input({jenis}:{jenis:Jenis}){
     setErr('');setOk('Tersimpan: pallet '+pad(no,3));setF(x=>({...x,no:pad(nomorTerdekat([...nos,no],no),3),status:'Release',ket:dc?'':x.ket}));
   };
   return <>
-   <div className="kode">{kode}</div>
-   <div className="k" style={{fontSize:14}}>Hari ini {ada.length} tercatat · tertinggi {nos.length?Math.max(...nos):'-'}
+   <div className="split"><div className="kode a-kode">{kode}</div>
+   <div className="k a-info" style={{fontSize:14}}>Hari ini {ada.length} tercatat · tertinggi {nos.length?Math.max(...nos):'-'}
      {loncat.length>0&&<> · dicari: {loncat.join(', ')}</>} · <a href="#/rekap">Rekap ›</a></div>
-   {ok&&<div className="ok">{ok}</div>}{err&&<div className="w">{err}</div>}
-   <div className="k">
+   <div className="a-msg">{ok&&<div className="ok">{ok}</div>}{err&&<div className="w">{err}</div>}</div>
+   <div className="k a-form">
     <label>Tanggal produksi</label><input type="date" value={f.tanggal} onChange={e=>gantiTanggal(e.target.value)}/>
     <div className="g"><div><label>Line</label><Sel v={f.line} o={uni(cfg.line,f.line)} on={v=>set('line',v)}/></div>
     <div><label>Mix</label><input value={f.mix} onChange={e=>set('mix',e.target.value.toUpperCase())}/></div>
@@ -80,7 +80,7 @@ function Input({jenis}:{jenis:Jenis}){
     <label>Keterangan (opsional)</label><input value={f.ket} onChange={e=>set('ket',e.target.value)}/>
     {f.ket&&<button className="s" onClick={()=>set('ket','')}>Hapus keterangan</button>}
    </div>
-   <button className="p" onClick={kirim}>Simpan &amp; pallet berikutnya</button><div className="hint">Data langsung tersimpan di HP, tidak perlu sinyal. Nomor pallet berikutnya terisi otomatis.</div></>;
+   <div className="a-save"><button className="p" onClick={kirim}>Simpan &amp; pallet berikutnya</button><div className="hint">Data langsung tersimpan di HP, tidak perlu sinyal. Nomor pallet berikutnya terisi otomatis.</div></div></div></>;
 }
 
 function Rekap(){
@@ -95,7 +95,7 @@ function Rekap(){
     for(const d of [...new Set(ps.map(p=>p.tanggal))])n+=nomorLoncat((await db.pallets.where({jenis:j,tanggal:d}).toArray()).map(p=>p.no)).length;return n},[ps.map(p=>p.id).join()],0);
   const hit=(s:string)=>ps.filter(p=>p.status===s).length;
   return <>
-   <div className="g" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
+   <div className="g wide tabs" style={{marginBottom:12}}>{(['Creamer','Kopi'] as Jenis[]).map(x=><button key={x} className={x===j?'p':''} onClick={()=>setJ(x)}>{x}</button>)}</div>
    <div className="k"><label>Hari kerja</label><input type="date" value={t} onChange={e=>setT(e.target.value)}/>
     <div className="hint">{t===hariIni?'Data hari kerja ini masih bisa diubah sampai Anda menekan Closing shift.':'Hari yang sudah lewat hanya bisa dilihat dan diunduh.'} Shift 3 yang lewat tengah malam ikut hari kerja saat shift dimulai.</div></div>
    <div className="k"><b>Unduh Excel hari kerja {t}</b>
@@ -106,7 +106,7 @@ function Rekap(){
    <div className="k">{ps.length} pallet · tertinggi {ps.length?Math.max(...ps.map(p=>p.no)):'-'} · Release {hit('Release')} · Hold {hit('Hold')} · Reject {hit('Reject')} · loncat {loncat}</div>
    {t===hariIni&&<Menu p h="#/closing" t="Lanjut ke Closing shift" d="Tutup shift setelah semua data benar"/>}
    {edit&&<Ubah p={edit} admin={adm&&kunci.has(edit.sesiId+'-'+edit.jenis)} onDone={()=>setEdit(null)}/>}
-   <input placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
+   <input className="wide search" placeholder="Cari nomor pallet" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:12}}/>
    {l.map(p=>{const why=alasanKunci(p,kunci,hariIni),tutup=kunci.has(p.sesiId+'-'+p.jenis);return <div className="k" key={p.id}>
      <b style={{fontSize:18}}>{String(p.no).padStart(3,'0')}</b> · {p.produk}{p.material?` (${p.material})`:''}
      <div className="hint" style={{marginTop:2}}>{p.kemasan} {p.berat} kg · produksi {p.tanggal.slice(8)}/{p.tanggal.slice(5,7)} · <Badge s={p.status}/>{ps.filter(x=>x.no===p.no&&x.tanggal===p.tanggal).length>1&&<b style={{color:'#b00'}}> · BENTROK</b>}{p.koreksi&&<i> · Koreksi admin</i>} · oleh {p.checker||'-'}</div>
