@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import {useLiveQuery} from 'dexie-react-hooks';
+import {useEffect,useRef,useState} from 'react';import {MixInput,KetPilih,ProdukPilih} from './Pilih';import {useLiveQuery} from 'dexie-react-hooks';
 import {db,Pallet,Sesi,Chlog} from './db';import {server,masukChecker,masukAdmin,masukLangsungAdmin,adaAdmin,adminTulis,sinkron,adalahAdmin,emailSaya} from './sync';import {useOpsi,uni} from './opsi';import {AKUN} from './akun';
 
 export async function catat(pid:string,who:string,alasan:string,lama:any,baru:any,admin=false){
@@ -46,7 +46,8 @@ export function Status(){
 }
 
 /** Form ubah pallet (semua isian). admin=true: wajib alasan, ditandai "Koreksi admin", ditulis lewat akun admin. */
-export function Ubah({p,admin,onDone}:{p:Pallet;admin:boolean;onDone:()=>void}){
+export function Ubah({p,admin,onDone,inline}:{p:Pallet;admin:boolean;onDone:()=>void;inline?:boolean}){
+  const ref=useRef<HTMLDivElement>(null);useEffect(()=>{ref.current?.scrollIntoView({block:'nearest',behavior:'smooth'})},[]);
   const o=useOpsi(p.jenis);
   const [f,setF]=useState({tanggal:p.tanggal,line:p.line,mix:p.mix,no:String(p.no).padStart(3,'0'),shift:String(p.shift),grup:p.grup,
     produk:p.produk,material:p.material||'',kemasan:p.kemasan,berat:String(p.berat),status:p.status as string,ket:p.ket,alasan:''});
@@ -68,16 +69,16 @@ export function Ubah({p,admin,onDone}:{p:Pallet;admin:boolean;onDone:()=>void}){
     else await db.pallets.put(baru);
     await catat(p.id,admin?'Admin':saya(),f.alasan,lama,nb,admin);onDone();
   };
-  return <div className="k wide ubah"><b>Ubah pallet {String(p.no).padStart(3,'0')} ({p.jenis})</b>
+  return <div ref={ref} className={inline?'ubah-in':'k wide ubah'}><b>Ubah pallet {String(p.no).padStart(3,'0')} ({p.jenis})</b>
    <label>Tanggal produksi</label><input type="date" value={f.tanggal} onChange={s('tanggal')}/>
-   <div className="g"><div>{Pl('line','Line')}</div><div><label>Mix</label><input value={f.mix} onChange={s('mix')}/></div>
+   <div className="g"><div>{Pl('line','Line')}</div><div><label>Mix</label><MixInput jenis={p.jenis} v={f.mix} on={v=>setF({...f,mix:v})}/></div>
    <div><label>No. pallet</label><input inputMode="numeric" value={f.no} onChange={s('no')}/></div>
    <div><label>Berat (kg)</label><input inputMode="decimal" value={f.berat} onChange={s('berat')}/></div>
    <div><label>Shift (label)</label><select value={f.shift} onChange={s('shift')}>{['1','2','3'].map(x=><option key={x}>{x}</option>)}</select></div>
    <div><label>Grup (label)</label><select value={f.grup} onChange={s('grup')}>{['A','B','C','D'].map(x=><option key={x}>{x}</option>)}</select></div></div>
-   {Pl('produk','Nama produk')}<label>No. Material</label><input value={f.material} onChange={s('material')}/>{Pl('kemasan','Kemasan')}
+   <label>Nama produk</label><ProdukPilih jenis={p.jenis} v={f.produk} list={uni(o.produk,f.produk)} material={o.material||{}} on={x=>setF({...f,produk:x,material:o.material?.[x]??f.material})}/><label>No. Material</label><input value={f.material} onChange={s('material')}/>{Pl('kemasan','Kemasan')}
    <label>Status</label><Status3 v={f.status} on={v=>setF({...f,status:v})}/>
-   <label>Keterangan</label><input value={f.ket} onChange={s('ket')}/>
+   <label>Keterangan</label><KetPilih v={f.ket} opsi={o.ket||[]} on={v=>setF({...f,ket:v})}/>
    {admin&&<><label>Alasan (wajib)</label><input value={f.alasan} onChange={s('alasan')}/></>}
    {err&&<div className="w" style={{marginTop:8}}>{err}</div>}
    <button className="p" style={{marginTop:8}} onClick={simpan}>Simpan perubahan</button><button style={{marginTop:8}} onClick={onDone}>Batal</button></div>;
@@ -99,7 +100,7 @@ export function Admin(){
    {pilih&&<div className="k"><b>{pilih.jenis} {pilih.sid}</b><button style={{margin:'8px 0'}} onClick={()=>buka(pilih)}>Buka kembali shift</button>
     {ps.map(p=><div key={p.id} style={{marginTop:6}}>{String(p.no).padStart(3,'0')} · {p.produk} · <Badge s={p.status}/>{p.koreksi?' · Koreksi admin':''}
       <button className="s" style={{marginLeft:8}} onClick={()=>setEdit(p)}>Ubah</button></div>)}</div>}
-   {edit&&<Ubah p={edit} admin onDone={()=>setEdit(null)}/>}
+   {edit&&<Ubah key={edit.id} p={edit} admin onDone={()=>setEdit(null)}/>}
    <div className="k"><b>Catatan perubahan</b>{log.map(c=><div key={c.id} style={{fontSize:12,marginTop:6}}>{new Date(c.waktu).toLocaleString('id')} · {c.who} · {c.alasan||'-'}<br/>{JSON.stringify(c.lama)} → {JSON.stringify(c.baru)}</div>)}</div></>;
 }
 
