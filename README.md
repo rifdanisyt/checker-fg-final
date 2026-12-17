@@ -1,4 +1,4 @@
-# Checker Entry FG (versi 1.6)
+# Checker Entry FG (versi 1.7)
 
 Aplikasi HP pengganti buku besar checker entry gudang FG (Creamer dan Kopi). Bisa dipakai tanpa sinyal; data tersinkron antar HP lewat Supabase (gratis).
 
@@ -42,7 +42,7 @@ Tanpa langkah Supabase di bawah, aplikasi jalan dalam **mode lokal** (satu HP, t
 - Di **Rekap**, pilih hari kerja, lalu unduh **Excel 1 hari penuh** (semua shift) atau **Excel per shift per checker** untuk hari yang dipilih.
 - File Excel memakai rumus standar. Hasil perhitungannya sudah diperiksa dengan LibreOffice Calc (tanpa error) dan sama dengan yang tampil di Excel.
 
-## Aturan akses (versi 1.6)
+## Aturan akses (versi 1.7)
 - **Satu orang satu akun.** Checker hanya bisa mengubah atau menghapus pallet yang ia isi sendiri. Pallet akun lain terkunci (aturan ini dipaksa database lewat `supabase-update-1.4.sql`).
 - **Data terkunci** bila: shift sudah di-closing, atau hari kerja sudah berganti. Setelah itu checker hanya bisa melihat dan mengunduh Excel (milik sendiri atau satu hari penuh).
 - **Admin** punya beranda sendiri (tanpa isian data): Koreksi data, Rekap semua hari, Riwayat dan Excel, Pallet Dicari, Pengaturan. Hanya admin yang bisa mengubah data yang sudah terkunci (alasan wajib, tercatat).
@@ -52,7 +52,7 @@ Tanpa langkah Supabase di bawah, aplikasi jalan dalam **mode lokal** (satu HP, t
 1. Jalankan isi `supabase-update-1.4.sql` di Supabase > SQL Editor (sekali saja).
 2. Timpa file aplikasi, Commit, Push (lihat bagian 3 di atas).
 
-## Tampilan laptop (versi 1.6)
+## Tampilan laptop (versi 1.7)
 Di layar lebar (laptop atau komputer) tampilan menyesuaikan: beranda dan menu tersusun dalam beberapa kolom, daftar Rekap tampil sebagai kartu berkolom, dan layar Input terbagi dua (kode dan tombol simpan di kiri, isian di kanan). Di HP tampilan tetap satu kolom seperti biasa.
 
 ## Pembaruan 1.6
@@ -60,3 +60,6 @@ Di layar lebar (laptop atau komputer) tampilan menyesuaikan: beranda dan menu te
 - **Ubah di Rekap:** form terbuka tepat di bawah pallet yang dipilih (tidak perlu menggulir ke atas), dan isinya selalu sesuai pallet yang diketuk.
 - **Keterangan:** tombol cepat Kosong, HF/M1, China, dan Lainnya (ketik bebas). Daftar tombol bisa diubah di Pengaturan > Pilihan keterangan.
 - **Pilih produk:** daftar pendek tampil sebagai tombol. Daftar panjang (lebih dari 6 produk) memakai kolom pencarian (nama atau no. material) dan tombol "Terakhir dipakai". Di Pengaturan, daftar produk juga punya kolom cari.
+
+## Excel per produk (versi 1.7)
+File Excel sekarang berisi satu lembar untuk **tiap produk** (misalnya lembar "TRC 033" dan "TRC 035"), ditambah lembar **Ringkasan** di depan (jumlah per shift dan per produk, menjumlahkan semua lembar produk) dan **Pallet Dicari** di belakang. Nama lembar mengikuti nama produk (karakter yang tidak boleh dipakai Excel diganti tanda minus, maksimal 31 karakter).
